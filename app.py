@@ -1728,6 +1728,13 @@ html body.prism.luminous #servicos .cx-services-cards{flex:1 0 auto!important;gr
 @media(max-width:1049px){body.prism.luminous #servicos .cx-services-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.prism.luminous #servicos .cx-services-bottom{grid-template-columns:1fr!important}}
 @media(max-width:680px){body.prism.luminous #servicos .cx-services-cards{grid-template-columns:minmax(0,1fr)!important}body.prism.luminous #servicos .cx-services-cta .btn{flex:1 1 auto}}
 </style></body>""", 1)
+# Metadados específicos das abas institucionais, renderizados também sem JavaScript.
+_SITE_PAGE_META = {"inicio":["COOPEX Entregas – Motoboy e Logística em Natal/RN","Cooperativa de entregas desde 2002. Solicite motoboy, entregas rápidas e logística para empresas e pessoas físicas em Natal e região."],"sobre":["Sobre a COOPEX Entregas – Desde 2002 | Natal/RN","Conheça a história da COOPEX, cooperativa de motofretistas de Natal, sua atuação e reconhecimento de utilidade pública."],"servicos":["Serviços de Entregas e Motofrete em Natal | COOPEX","Conheça os serviços de delivery, entregas avulsas, motoboy fixo, malotes, coletas hospitalares e logística empresarial da COOPEX."],"anuncie":["Divulgue sua marca – Publicidade nos baús | COOPEX","Conheça as opções de publicidade nos baús dos entregadores da COOPEX em Natal e região."],"trabalhe":["Trabalhe conosco – Seja cooperado | COOPEX Entregas","Conheça os requisitos e envie seu cadastro de interesse para integrar a cooperativa de entregadores COOPEX em Natal/RN."],"contato":["Contato e Atendimento | COOPEX Entregas Natal","Fale com a equipe da COOPEX Entregas, solicite informações sobre motofrete, entregas e propostas comerciais em Natal/RN."]}
+_cx_layout_html = _seo_re.sub(r'<title>.*?</title>', '<title>{{ seo_title }}</title>', _cx_layout_html, count=1, flags=_seo_re.S)
+_cx_layout_html = _seo_re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="{{ seo_description }}">', _cx_layout_html, count=1)
+_cx_layout_html = _seo_re.sub(r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="{{ seo_title }}">', _cx_layout_html, count=1)
+_cx_layout_html = _seo_re.sub(r'<meta property="og:description" content="[^"]*">', '<meta property="og:description" content="{{ seo_description }}">', _cx_layout_html, count=1)
+_cx_layout_html = _cx_layout_html.replace('</head>', '<meta property="og:url" content="https://www.coopexentregas.com.br{{ canonical_path }}"><script type="application/ld+json">{{ seo_webpage|tojson }}</script><script id="coopex-page-meta" type="application/json">{{ seo_pages|tojson }}</script></head>',1)
 TEMPLATES["index.html"] = _cx_layout_html
 
 # As páginas individuais permanecem acessíveis pelas rotas e pelo sitemap.
@@ -1768,7 +1775,10 @@ def index():
 
     parceiros = _objs(_rows('SELECT * FROM partner WHERE ativo = 1 ORDER BY ordem ASC, nome ASC'))
     avaliacoes = _objs(_rows('SELECT * FROM review WHERE ativo = 1 ORDER BY ordem ASC, criado_em DESC'))
-    return render_cf('index.html', parceiros=parceiros, avaliacoes=avaliacoes, pagina=pagina, canonical_path=request.path)
+    titulo, descricao = _SITE_PAGE_META[pagina]
+    canonical = 'https://www.coopexentregas.com.br' + request.path
+    webpage = {'@context':'https://schema.org','@type':'WebPage','@id':canonical+'#webpage','url':canonical,'name':titulo,'description':descricao,'inLanguage':'pt-BR','isPartOf':{'@type':'WebSite','@id':'https://www.coopexentregas.com.br/#website','name':'COOPEX Entregas','url':'https://www.coopexentregas.com.br/'}}
+    return render_cf('index.html', parceiros=parceiros, avaliacoes=avaliacoes, pagina=pagina, canonical_path=request.path, seo_title=titulo, seo_description=descricao, seo_webpage=webpage, seo_pages=_SITE_PAGE_META)
 
 
 @app.route('/inicio')

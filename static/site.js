@@ -20,7 +20,14 @@ function mostrarPagina(id,modo='push'){
   const canonical=document.querySelector('link[rel="canonical"]');
   if(canonical)canonical.href='https://www.coopexentregas.com.br'+paginasCOOPEX[id];
   const labels={inicio:'Entregas em Natal/RN',sobre:'Sobre',servicos:'Serviços',anuncie:'Divulgue sua marca',trabalhe:'Trabalhe conosco',contato:'Contato'};
-  document.title='COOPEX Entregas | '+labels[id];
+  let metadata={};try{metadata=JSON.parse(document.getElementById('coopex-page-meta')?.textContent||'{}')}catch(_){}
+  const info=metadata[id];
+  document.title=info?info[0]:'COOPEX Entregas | '+labels[id];
+  if(info){
+    for(const [selector,value] of [['meta[name="description"]',info[1]],['meta[property="og:title"]',info[0]],['meta[property="og:description"]',info[1]],['meta[property="og:url"]','https://www.coopexentregas.com.br'+paginasCOOPEX[id]]]){
+      document.querySelector(selector)?.setAttribute('content',value);
+    }
+  }
   window.scrollTo(0,0);
 }
 document.addEventListener('DOMContentLoaded',()=>{
