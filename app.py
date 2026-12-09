@@ -6,6 +6,7 @@ from flask import (
     Flask, Response, abort, flash, jsonify, redirect, render_template_string,
     request, send_file, session, url_for, render_template, make_response
 )
+from flask.sessions import SecureCookieSessionInterface
 from pyodide.ffi import run_sync
 import hashlib
 import hmac
@@ -80,7 +81,28 @@ _public_nav_html = _public_nav_html.replace('<nav class="links" id="mainNavigati
 _public_nav_html = _public_nav_html.replace('<span>Início</span>','<span class="notranslate" translate="no">Início</span>',1)
 TEMPLATES["index.html"] = _public_nav_html
 app.jinja_loader = DictLoader(TEMPLATES)
-app.config['SECRET_KEY'] = 'troque-esta-chave-no-cloudflare'
+app.config['SECRET_KEY'] = None
+
+
+class _CloudflareSessionInterface(SecureCookieSessionInterface):
+    """Derive a purpose-specific Flask session key from an existing Worker Secret."""
+    def open_session(self, application, req):
+        worker_env = req.environ.get('workers.env')
+        source = (getattr(worker_env, 'COOPEX_SITE_SSO_SIGN_KEY', '')
+                  or getattr(worker_env, 'GOOGLE_REVIEWS_CLIENT_SECRET', '')
+                  or getattr(worker_env, 'GOOGLE_CLIENT_SECRET', ''))
+        if not source:
+            # Fail closed: never sign administrative sessions with a source-code key.
+            return None
+        application.secret_key = hmac.new(
+            str(source).encode('utf-8'),
+            b'coopex-site-flask-session-v1',
+            hashlib.sha256
+        ).hexdigest()
+        return super().open_session(application, req)
+
+
+app.session_interface = _CloudflareSessionInterface()
 app.config['MAX_CONTENT_LENGTH'] = 12 * 1024 * 1024
 app.config['MAX_FORM_MEMORY_SIZE'] = 512 * 1024
 
@@ -1426,29 +1448,6 @@ def ensure_seed():
             valor
         )
 
-    # Migração única do acesso administrativo.
-    # Garante que hashes antigos do Render/Werkzeug não impeçam o login no Worker.
-    admin_seed = get_config('__admin_seed_cloudflare_v4', '')
-    if admin_seed != '1':
-        usuario = 'coopex'
-        senha = 'coopex05289'
-        senha_hash = gerar_hash_senha(senha)
-        admin = _one('SELECT id FROM admin_user LIMIT 1')
-        if admin:
-            _db_run(
-                'UPDATE admin_user SET usuario = ?, senha_hash = ? WHERE id = ?',
-                usuario,
-                senha_hash,
-                admin['id']
-            )
-        else:
-            _db_run(
-                'INSERT INTO admin_user (usuario, senha_hash) VALUES (?, ?)',
-                usuario,
-                senha_hash
-            )
-        set_config('__admin_seed_cloudflare_v4', '1')
-
     if not _one('SELECT id FROM site_access LIMIT 1'):
         _db_run(
             'INSERT INTO site_access (total_acessos, atualizado_em) VALUES (0, ?)',
@@ -1773,12 +1772,33 @@ def index():
         _db_run('UPDATE site_access SET total_acessos = COALESCE(total_acessos, 0) + 1, atualizado_em = ? WHERE id = (SELECT id FROM site_access LIMIT 1)', agora_utc_iso())
         session['site_visitou'] = True
 
+    ensure_google_reviews_schema()
+    _google_reviews_prune_expired()
     parceiros = _objs(_rows('SELECT * FROM partner WHERE ativo = 1 ORDER BY ordem ASC, nome ASC'))
-    avaliacoes = _objs(_rows('SELECT * FROM review WHERE ativo = 1 ORDER BY ordem ASC, criado_em DESC'))
+    google_reviews_ready = get_config('google_reviews_ready', '0') == '1'
+    if google_reviews_ready:
+        avaliacoes = _objs(_rows('''SELECT r.* FROM review r
+            JOIN google_review_cache g ON g.review_id = r.id
+            WHERE r.ativo = 1 AND g.expires_at > ? AND g.location_name = ?
+            ORDER BY r.ordem ASC, r.criado_em DESC LIMIT 6''',
+            agora_utc_iso(), get_config('google_reviews_location_name', '')))
+    else:
+        avaliacoes = _objs(_rows('''SELECT r.* FROM review r
+            WHERE r.ativo = 1 AND NOT EXISTS
+            (SELECT 1 FROM google_review_cache g WHERE g.review_id = r.id)
+            ORDER BY r.ordem ASC, r.criado_em DESC LIMIT 6'''))
+    stats_expiry = get_config('google_reviews_stats_expires_at', '')
+    stats_valid = bool(stats_expiry and stats_expiry > agora_utc_iso())
+    google_average = get_config('google_reviews_average', '') if stats_valid else ''
+    google_total = get_config('google_reviews_total', '') if stats_valid else ''
     titulo, descricao = _SITE_PAGE_META[pagina]
     canonical = 'https://www.coopexentregas.com.br' + request.path
     webpage = {'@context':'https://schema.org','@type':'WebPage','@id':canonical+'#webpage','url':canonical,'name':titulo,'description':descricao,'inLanguage':'pt-BR','isPartOf':{'@type':'WebSite','@id':'https://www.coopexentregas.com.br/#website','name':'COOPEX Entregas','url':'https://www.coopexentregas.com.br/'}}
-    return render_cf('index.html', parceiros=parceiros, avaliacoes=avaliacoes, pagina=pagina, canonical_path=request.path, seo_title=titulo, seo_description=descricao, seo_webpage=webpage, seo_pages=_SITE_PAGE_META)
+    return render_cf('index.html', parceiros=parceiros, avaliacoes=avaliacoes,
+        google_reviews_ready=google_reviews_ready, google_average=google_average,
+        google_total=google_total, pagina=pagina, canonical_path=request.path,
+        seo_title=titulo, seo_description=descricao, seo_webpage=webpage,
+        seo_pages=_SITE_PAGE_META)
 
 
 @app.route('/inicio')
@@ -1958,23 +1978,7 @@ def admin_login():
         usuario = request.form.get('usuario', '').strip()
         senha = request.form.get('senha', '')
 
-        # Acesso de recuperação independente do D1: se essas credenciais forem
-        # usadas, entra imediatamente e depois tenta sincronizar o hash no banco.
-        if usuario == 'coopex' and senha == 'coopex05289':
-            session['site_admin_logado'] = True
-            session['site_admin_usuario'] = usuario
-            try:
-                novo_hash = gerar_hash_senha(senha)
-                atual = _one('SELECT id FROM admin_user WHERE usuario = ? LIMIT 1', usuario)
-                if atual:
-                    _db_run('UPDATE admin_user SET senha_hash = ? WHERE id = ?', novo_hash, atual['id'])
-                else:
-                    _db_run('INSERT INTO admin_user (usuario, senha_hash) VALUES (?, ?)', usuario, novo_hash)
-            except Exception:
-                pass
-            return redirect(url_for('admin_dashboard'))
-
-        # Demais usuários continuam sendo validados normalmente no D1.
+        # Credenciais administrativas são verificadas somente contra o hash no D1.
         try:
             admin = _one('SELECT * FROM admin_user WHERE usuario = ? LIMIT 1', usuario)
         except Exception:
@@ -2063,8 +2067,15 @@ def admin_dashboard():
     if not login_required():
         return redirect(url_for('admin_login'))
 
+    ensure_google_reviews_schema()
+    google_csrf = _google_reviews_csrf_issue()
     parceiros = _objs(_rows('SELECT * FROM partner ORDER BY criado_em DESC, id DESC'))
-    avaliacoes = _objs(_rows('SELECT * FROM review ORDER BY ordem ASC, criado_em DESC'))
+    avaliacoes = _objs(_rows('''SELECT r.* FROM review r WHERE NOT EXISTS
+        (SELECT 1 FROM google_review_cache g WHERE g.review_id = r.id)
+        ORDER BY r.ordem ASC, r.criado_em DESC'''))
+    google_imported_reviews = _objs(_rows('''SELECT r.*, g.google_review_id,
+        g.synchronized_at, g.expires_at FROM review r JOIN google_review_cache g
+        ON g.review_id = r.id ORDER BY r.ordem ASC, r.criado_em DESC'''))
     candidatos = _objs(_rows('SELECT * FROM candidato ORDER BY criado_em DESC LIMIT 100'))
     contador = _one('SELECT total_acessos FROM site_access LIMIT 1')
     total_acessos_site = int(contador['total_acessos'] or 0) if contador else 0
@@ -2084,7 +2095,15 @@ def admin_dashboard():
         total_acessos_site=total_acessos_site,
         total_anuncios=total_anuncios,
         total_curriculos=total_curriculos,
-        total_interesse=total_interesse
+        total_interesse=total_interesse,
+        google_csrf=google_csrf,
+        google_reviews_connected=bool(get_config('google_reviews_oauth', '')),
+        google_reviews_ready=get_config('google_reviews_ready', '0') == '1',
+        google_reviews_profile=get_config('google_reviews_location_title', ''),
+        google_reviews_location_name=get_config('google_reviews_location_name', ''),
+        google_reviews_average=get_config('google_reviews_average', ''),
+        google_reviews_total=get_config('google_reviews_total', ''),
+        google_imported_reviews=google_imported_reviews
     )
 
 
@@ -2574,3 +2593,417 @@ def _card_premium_upload(arq, tipo):
 _card_premium_publico = instalar_card_premium(app, get_config, set_config, _db_run, _rows, card_config_dict, arquivo_url, login_required, _card_premium_upload)
 
 Default = wsgi.entrypoint(app)
+
+
+# Integração de avaliações do Perfil da Empresa no site institucional.
+# O cache é deliberadamente temporário e nunca altera recursos do Google.
+_GOOGLE_REVIEWS_SCHEMA_READY = False
+
+
+def ensure_google_reviews_schema():
+    global _GOOGLE_REVIEWS_SCHEMA_READY
+    if _GOOGLE_REVIEWS_SCHEMA_READY:
+        return
+    _db_run('''CREATE TABLE IF NOT EXISTS google_review_cache (
+        review_id INTEGER PRIMARY KEY,
+        google_review_id TEXT NOT NULL UNIQUE,
+        location_name TEXT NOT NULL,
+        synchronized_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        FOREIGN KEY (review_id) REFERENCES review(id) ON DELETE CASCADE
+    )''')
+    _db_run('CREATE INDEX IF NOT EXISTS idx_google_review_cache_expiry ON google_review_cache(expires_at)')
+    _db_run('''CREATE TABLE IF NOT EXISTS google_reviews_oauth_state (
+        state_hash TEXT PRIMARY KEY, expires_at TEXT NOT NULL
+    )''')
+    _db_run('''CREATE TABLE IF NOT EXISTS google_reviews_csrf (
+        token_hash TEXT PRIMARY KEY, expires_at TEXT NOT NULL
+    )''')
+    _GOOGLE_REVIEWS_SCHEMA_READY = True
+
+
+def _google_reviews_prune_expired():
+    now = agora_utc_iso()
+    last_prune = get_config('google_reviews_last_prune', '')
+    if last_prune:
+        try:
+            last = datetime.fromisoformat(last_prune.replace('Z', '+00:00'))
+            if last > datetime.now(timezone.utc) - timedelta(hours=24):
+                return
+        except Exception:
+            pass
+    # D1 cascade removes only cached Google rows; manual reviews are untouched.
+    _db_run('DELETE FROM review WHERE id IN (SELECT review_id FROM google_review_cache WHERE expires_at <= ?)', now)
+    _db_run('DELETE FROM google_review_cache WHERE expires_at <= ?', now)
+    _db_run('DELETE FROM google_reviews_oauth_state WHERE expires_at <= ?', now)
+    _db_run('DELETE FROM google_reviews_csrf WHERE expires_at <= ?', now)
+    set_config('google_reviews_last_prune', now)
+
+
+def _google_reviews_csrf_issue():
+    ensure_google_reviews_schema()
+    token = secrets.token_urlsafe(32)
+    expiry = (datetime.now(timezone.utc) + timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M:%S.%fZ')
+    token_hash = hashlib.sha256(token.encode('utf-8')).hexdigest()
+    _db_run('INSERT INTO google_reviews_csrf(token_hash, expires_at) VALUES (?, ?)', token_hash, expiry)
+    return token
+
+
+def _google_reviews_csrf_valid():
+    token = request.form.get('csrf_token', '')
+    if not token or len(token) > 200:
+        return False
+    token_hash = hashlib.sha256(token.encode('utf-8')).hexdigest()
+    row = _one('SELECT expires_at FROM google_reviews_csrf WHERE token_hash = ?', token_hash)
+    return bool(row and row['expires_at'] > agora_utc_iso())
+
+
+def _google_reviews_admin_required(json_response=False):
+    if login_required():
+        return None
+    if json_response:
+        return jsonify({'ok': False, 'error': 'Sessão administrativa expirada. Entre novamente.'}), 401
+    return redirect(url_for('admin_login'))
+
+
+def _google_reviews_check_csrf():
+    if not _google_reviews_csrf_valid():
+        abort(400, description='Solicitação inválida ou expirada. Atualize o painel e tente novamente.')
+
+
+def _google_reviews_env_credentials():
+    env = _env()
+    client_id = str(getattr(env, 'GOOGLE_REVIEWS_CLIENT_ID', '') or '').strip()
+    client_secret = str(getattr(env, 'GOOGLE_REVIEWS_CLIENT_SECRET', '') or '').strip()
+    if not client_id or not client_secret:
+        raise RuntimeError('As credenciais OAuth da integração Google não estão disponíveis no Worker.')
+    return client_id, client_secret
+
+
+def _google_reviews_http(url, method='GET', headers=None, body=None, form=False):
+    import json
+    from js import fetch, JSON
+    options = {'method': method, 'headers': headers or {}}
+    if body is not None:
+        if form:
+            from urllib.parse import urlencode
+            options['headers']['Content-Type'] = 'application/x-www-form-urlencoded'
+            options['body'] = urlencode(body)
+        else:
+            options['headers']['Content-Type'] = 'application/json'
+            options['body'] = json.dumps(body)
+    response = run_sync(fetch(url, JSON.parse(json.dumps(options))))
+    raw = run_sync(response.text())
+    try:
+        data = json.loads(str(raw)) if raw else {}
+    except Exception:
+        data = {}
+    status = int(response.status)
+    if not response.ok:
+        message = ''
+        if isinstance(data, dict):
+            message = str((data.get('error_description') or data.get('error') or data.get('message') or ''))[:240]
+            if isinstance(data.get('error'), dict):
+                message = str(data['error'].get('message') or 'Google recusou a solicitação.')[:240]
+        raise RuntimeError(f'Google respondeu HTTP {status}: {message or "solicitação não autorizada"}')
+    return data
+
+
+def _google_reviews_oauth_data():
+    import json
+    raw = get_config('google_reviews_oauth', '')
+    if not raw:
+        return None
+    try:
+        value = json.loads(raw)
+        return value if isinstance(value, dict) else None
+    except Exception:
+        return None
+
+
+def _google_reviews_refresh_token():
+    import json
+    data = _google_reviews_oauth_data()
+    if not data or not data.get('refresh_token'):
+        raise RuntimeError('Conecte novamente a conta Google para renovar o acesso.')
+    client_id, client_secret = _google_reviews_env_credentials()
+    response = _google_reviews_http('https://oauth2.googleapis.com/token', method='POST', form=True, body={
+        'client_id': client_id,
+        'client_secret': client_secret,
+        'refresh_token': data['refresh_token'],
+        'grant_type': 'refresh_token'
+    })
+    data['access_token'] = response['access_token']
+    data['expires_at'] = int(datetime.now(timezone.utc).timestamp()) + int(response.get('expires_in', 3600)) - 60
+    # O refresh token pode não ser repetido em respostas futuras; preservamos o atual.
+    set_config('google_reviews_oauth', json.dumps(data, separators=(',', ':')))
+    return data
+
+
+def _google_reviews_access_token(force_refresh=False):
+    data = _google_reviews_oauth_data()
+    if not data or not data.get('refresh_token'):
+        raise RuntimeError('Conecte sua conta Google antes de continuar.')
+    if force_refresh or int(data.get('expires_at') or 0) <= int(datetime.now(timezone.utc).timestamp()):
+        data = _google_reviews_refresh_token()
+    return data['access_token']
+
+
+def _google_reviews_api(url, retry=True):
+    token = _google_reviews_access_token()
+    try:
+        return _google_reviews_http(url, headers={'Authorization': 'Bearer ' + token})
+    except RuntimeError as exc:
+        if retry and 'HTTP 401' in str(exc):
+            token = _google_reviews_access_token(force_refresh=True)
+            return _google_reviews_http(url, headers={'Authorization': 'Bearer ' + token})
+        raise
+
+
+def _google_reviews_profiles():
+    import json
+    from urllib.parse import urlencode, quote
+    result = _google_reviews_api('https://mybusinessaccountmanagement.googleapis.com/v1/accounts')
+    profiles = []
+    for account in result.get('accounts', []):
+        account_name = account.get('name')
+        if not account_name:
+            continue
+        page_token = ''
+        while True:
+            query = {'pageSize': 100, 'readMask': 'name,title,storefrontAddress,metadata'}
+            if page_token:
+                query['pageToken'] = page_token
+            url = 'https://mybusinessbusinessinformation.googleapis.com/v1/' + quote(account_name, safe='/') + '/locations?' + urlencode(query)
+            locations = _google_reviews_api(url)
+            for location in locations.get('locations', []):
+                if not location.get('name'):
+                    continue
+                profiles.append({
+                    'name': location['name'],
+                    'title': str(location.get('title') or 'Perfil sem nome')[:180],
+                    'account': str(account.get('accountName') or account.get('name') or 'Conta Google')[:180],
+                })
+            page_token = locations.get('nextPageToken') or ''
+            if not page_token:
+                break
+    return profiles
+
+
+@app.route('/admin-coopex/google/conectar')
+def google_reviews_connect():
+    denied = _google_reviews_admin_required()
+    if denied:
+        return denied
+    import json
+    from urllib.parse import urlencode
+    try:
+        client_id, _ = _google_reviews_env_credentials()
+        ensure_google_reviews_schema()
+        state = secrets.token_urlsafe(40)
+        expiry = (datetime.now(timezone.utc) + timedelta(minutes=10)).strftime('%Y-%m-%dT%H:%M:%S.%fZ')
+        _db_run('INSERT INTO google_reviews_oauth_state(state_hash, expires_at) VALUES (?, ?)', hashlib.sha256(state.encode()).hexdigest(), expiry)
+        params = {
+            'client_id': client_id,
+            'redirect_uri': 'https://www.coopexentregas.com.br/admin-coopex/google/callback',
+            'response_type': 'code',
+            'scope': 'https://www.googleapis.com/auth/business.manage',
+            'access_type': 'offline',
+            'prompt': 'consent',
+            'include_granted_scopes': 'true',
+            'state': state,
+        }
+        response = redirect('https://accounts.google.com/o/oauth2/v2/auth?' + urlencode(params), code=302)
+        response.headers['Cache-Control'] = 'no-store'
+        response.headers['Referrer-Policy'] = 'no-referrer'
+        return response
+    except Exception as exc:
+        flash(str(exc)[:300], 'erro')
+        return redirect(url_for('admin_dashboard') + '#avaliacoes-google')
+
+
+@app.route('/admin-coopex/google/callback')
+def google_reviews_callback():
+    denied = _google_reviews_admin_required()
+    if denied:
+        return denied
+    ensure_google_reviews_schema()
+    state = request.args.get('state', '')
+    state_hash = hashlib.sha256(state.encode('utf-8')).hexdigest() if state else ''
+    row = _one('SELECT expires_at FROM google_reviews_oauth_state WHERE state_hash = ?', state_hash) if state_hash else None
+    if not row or row['expires_at'] <= agora_utc_iso():
+        abort(400, description='A autorização do Google expirou ou não corresponde a esta solicitação. Tente conectar novamente.')
+    _db_run('DELETE FROM google_reviews_oauth_state WHERE state_hash = ?', state_hash)
+    if request.args.get('error'):
+        flash('A autorização Google não foi concluída.', 'erro')
+        return redirect(url_for('admin_dashboard') + '#avaliacoes-google')
+    code = request.args.get('code', '')
+    if not code or len(code) > 4096:
+        abort(400, description='Resposta de autorização inválida.')
+    import json
+    try:
+        client_id, client_secret = _google_reviews_env_credentials()
+        tokens = _google_reviews_http('https://oauth2.googleapis.com/token', method='POST', form=True, body={
+            'code': code,
+            'client_id': client_id,
+            'client_secret': client_secret,
+            'redirect_uri': 'https://www.coopexentregas.com.br/admin-coopex/google/callback',
+            'grant_type': 'authorization_code',
+        })
+        old = _google_reviews_oauth_data() or {}
+        refresh_token = tokens.get('refresh_token') or old.get('refresh_token')
+        if not refresh_token:
+            raise RuntimeError('O Google não retornou um token renovável. Desconecte a integração na conta Google e conecte novamente com consentimento.')
+        store = {
+            'access_token': tokens['access_token'],
+            'refresh_token': refresh_token,
+            'expires_at': int(datetime.now(timezone.utc).timestamp()) + int(tokens.get('expires_in', 3600)) - 60,
+        }
+        set_config('google_reviews_oauth', json.dumps(store, separators=(',', ':')))
+        flash('Conta Google conectada. Agora carregue e selecione o Perfil da Empresa da COOPEX.', 'ok')
+    except Exception as exc:
+        flash('Não foi possível validar a conexão Google: ' + str(exc)[:240], 'erro')
+    response = redirect(url_for('admin_dashboard') + '#avaliacoes-google')
+    response.headers['Cache-Control'] = 'no-store'
+    response.headers['Referrer-Policy'] = 'no-referrer'
+    return response
+
+
+@app.route('/admin-coopex/google/perfis')
+def google_reviews_profiles_api():
+    denied = _google_reviews_admin_required(json_response=True)
+    if denied:
+        return denied
+    try:
+        return jsonify({'ok': True, 'profiles': _google_reviews_profiles()})
+    except Exception as exc:
+        return jsonify({'ok': False, 'error': str(exc)[:300]}), 502
+
+
+@app.route('/admin-coopex/google/perfil', methods=['POST'])
+def google_reviews_save_profile():
+    denied = _google_reviews_admin_required(json_response=True)
+    if denied:
+        return denied
+    _google_reviews_check_csrf()
+    import json
+    try:
+        parent = str(request.form.get('location_name', '')).strip()
+        if len(parent) > 500 or not parent.startswith('locations/') and '/locations/' not in parent:
+            raise RuntimeError('Selecione um perfil válido da lista do Google.')
+        profiles = _google_reviews_profiles()
+        selected = next((p for p in profiles if p['name'] == parent), None)
+        if not selected:
+            raise RuntimeError('O perfil escolhido não está disponível nesta conta Google.')
+        set_config('google_reviews_location_name', parent)
+        set_config('google_reviews_location_title', selected['title'])
+        set_config('google_reviews_ready', '0')
+        set_config('google_reviews_average', '')
+        set_config('google_reviews_total', '')
+        set_config('google_reviews_stats_expires_at', '')
+        return jsonify({'ok': True, 'profile': selected})
+    except Exception as exc:
+        return jsonify({'ok': False, 'error': str(exc)[:300]}), 400
+
+
+def _google_reviews_import_selected():
+    import json
+    from urllib.parse import quote, urlencode
+    parent = get_config('google_reviews_location_name', '')
+    if not parent:
+        raise RuntimeError('Selecione o Perfil da Empresa da COOPEX antes de importar avaliações.')
+    token = _google_reviews_access_token()
+    del token  # `_google_reviews_api` injects the current token for each paginated request.
+    page_token = ''
+    reviews_seen = 0
+    first_page = True
+    expires_at = (datetime.now(timezone.utc) + timedelta(days=29)).strftime('%Y-%m-%dT%H:%M:%S.%fZ')
+    sync_at = agora_utc_iso()
+    while True:
+        query = {'pageSize': 50, 'orderBy': 'updateTime desc'}
+        if page_token:
+            query['pageToken'] = page_token
+        url = 'https://mybusiness.googleapis.com/v4/' + quote(parent, safe='/') + '/reviews?' + urlencode(query)
+        result = _google_reviews_api(url)
+        if first_page:
+            average = result.get('averageRating')
+            total = result.get('totalReviewCount')
+            if average is not None:
+                set_config('google_reviews_average', str(average))
+            if total is not None:
+                set_config('google_reviews_total', str(int(total)))
+            set_config('google_reviews_stats_expires_at', expires_at)
+            first_page = False
+        for review in result.get('reviews', []):
+            google_id = str(review.get('name') or '').strip()
+            if not google_id:
+                continue
+            reviewer = review.get('reviewer') or {}
+            name = str(reviewer.get('displayName') or 'Cliente do Google')[:180]
+            comment = str(review.get('comment') or '').strip()
+            if not comment:
+                continue
+            stars = {'ONE': 1, 'TWO': 2, 'THREE': 3, 'FOUR': 4, 'FIVE': 5}.get(str(review.get('starRating') or '').upper(), 5)
+            updated = str(review.get('updateTime') or review.get('createTime') or '')
+            try:
+                dt = datetime.fromisoformat(updated.replace('Z', '+00:00'))
+                date_label = dt.astimezone(FUSO_NATAL).strftime('%d/%m/%Y')
+            except Exception:
+                date_label = updated[:10]
+            link = 'https://www.google.com/maps/search/?api=1&query=COOPEX%20Entregas%20Natal%20RN'
+            photo = str(reviewer.get('profilePhotoUrl') or '')[:1000]
+            existing = _one('SELECT review_id FROM google_review_cache WHERE google_review_id = ?', google_id)
+            if existing:
+                review_id = int(existing['review_id'])
+                _db_run('''UPDATE review SET nome=?, empresa=?, comentario=?, nota=?, data_avaliacao=?,
+                    link=?, foto=? WHERE id=?''', name, 'Avaliação do Google', comment, stars, date_label, link, photo, review_id)
+                _db_run('''UPDATE google_review_cache SET location_name=?, synchronized_at=?, expires_at=?
+                    WHERE review_id=?''', parent, sync_at, expires_at, review_id)
+            else:
+                review_id = _insert('''INSERT INTO review
+                    (nome, empresa, comentario, nota, data_avaliacao, link, foto, ativo, ordem, criado_em)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 0, 9999, ?)''',
+                    name, 'Avaliação do Google', comment, stars, date_label, link, photo, sync_at)
+                _db_run('''INSERT INTO google_review_cache
+                    (review_id, google_review_id, location_name, synchronized_at, expires_at)
+                    VALUES (?, ?, ?, ?, ?)''', review_id, google_id, parent, sync_at, expires_at)
+            reviews_seen += 1
+        page_token = result.get('nextPageToken') or ''
+        if not page_token:
+            break
+    set_config('google_reviews_last_sync', sync_at)
+    set_config('google_reviews_ready', '1')
+    _google_reviews_prune_expired()
+    return reviews_seen
+
+
+@app.route('/admin-coopex/google/sincronizar', methods=['POST'])
+def google_reviews_sync():
+    denied = _google_reviews_admin_required(json_response=True)
+    if denied:
+        return denied
+    _google_reviews_check_csrf()
+    try:
+        ensure_google_reviews_schema()
+        count = _google_reviews_import_selected()
+        return jsonify({'ok': True, 'imported': count})
+    except Exception as exc:
+        return jsonify({'ok': False, 'error': str(exc)[:300]}), 502
+
+
+@app.route('/admin-coopex/google/avaliacao/<int:review_id>', methods=['POST'])
+def google_reviews_moderate(review_id):
+    denied = _google_reviews_admin_required(json_response=True)
+    if denied:
+        return denied
+    _google_reviews_check_csrf()
+    ensure_google_reviews_schema()
+    if not _one('SELECT review_id FROM google_review_cache WHERE review_id=?', review_id):
+        abort(404)
+    active = 1 if request.form.get('ativo') == '1' else 0
+    try:
+        order = max(0, min(99999, int(request.form.get('ordem', '9999'))))
+    except ValueError:
+        return jsonify({'ok': False, 'error': 'A ordem precisa ser um número.'}), 400
+    _db_run('UPDATE review SET ativo=?, ordem=? WHERE id=?', active, order, review_id)
+    return jsonify({'ok': True})
