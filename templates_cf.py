@@ -3218,7 +3218,8 @@ _review_showcase = r'''<section id="avaliacoesGoogle" class="home-reviews coopex
         <span class="cxg-mini-google" aria-label="Google">__GOOGLE_G__</span>
       </header>
       <div class="cxg-stars" aria-label="{{ a.nota }} de 5 estrelas"><span>★★★★★</span><span style="width:{{ a.nota * 20 }}%">★★★★★</span></div>
-      <p class="cxg-comment">{{ a.comentario or 'Avaliação sem comentário.' }}</p>
+      {% set original_comment = (a.comentario or '').split('(Translated by Google)', 1)[0].split('(Traduzido pelo Google)', 1)[0].strip() %}
+      <p class="cxg-comment">{{ original_comment or a.comentario or 'Avaliação sem comentário.' }}</p>
       <button class="cxg-more" type="button" hidden aria-haspopup="dialog">Ler mais</button>
     </article>
     {% endfor %}
