@@ -1776,17 +1776,11 @@ def index():
     _google_reviews_prune_expired()
     parceiros = _objs(_rows('SELECT * FROM partner WHERE ativo = 1 ORDER BY ordem ASC, nome ASC'))
     google_reviews_ready = get_config('google_reviews_ready', '0') == '1'
-    if google_reviews_ready:
-        avaliacoes = _objs(_rows('''SELECT r.* FROM review r
-            JOIN google_review_cache g ON g.review_id = r.id
-            WHERE r.ativo = 1 AND g.expires_at > ? AND g.location_name = ?
-            ORDER BY r.ordem ASC, r.criado_em DESC LIMIT 6''',
-            agora_utc_iso(), get_config('google_reviews_location_name', '')))
-    else:
-        avaliacoes = _objs(_rows('''SELECT r.* FROM review r
-            WHERE r.ativo = 1 AND NOT EXISTS
-            (SELECT 1 FROM google_review_cache g WHERE g.review_id = r.id)
-            ORDER BY r.ordem ASC, r.criado_em DESC LIMIT 6'''))
+    avaliacoes = _objs(_rows('''SELECT r.* FROM review r
+        JOIN google_review_cache g ON g.review_id = r.id
+        WHERE r.ativo = 1 AND g.expires_at > ? AND g.location_name = ?
+        ORDER BY r.ordem ASC, r.criado_em DESC LIMIT 6''',
+        agora_utc_iso(), get_config('google_reviews_location_name', '')))
     stats_expiry = get_config('google_reviews_stats_expires_at', '')
     stats_valid = bool(stats_expiry and stats_expiry > agora_utc_iso())
     google_average = get_config('google_reviews_average', '') if stats_valid else ''
@@ -2420,6 +2414,7 @@ def parceiro_excluir(partner_id):
 def avaliacao_nova():
     if not login_required():
         return redirect(url_for('admin_login'))
+    abort(410, description='Avaliações manuais desativadas.')
 
     nome = request.form.get('nome', '').strip()
     empresa = request.form.get('empresa', '').strip()
@@ -2451,6 +2446,7 @@ def avaliacao_nova():
 def avaliacao_editar(review_id):
     if not login_required():
         return redirect(url_for('admin_login'))
+    abort(410, description='Avaliações manuais desativadas.')
     avaliacao = _one('SELECT * FROM review WHERE id = ? LIMIT 1', review_id)
     if not avaliacao:
         abort(404)
@@ -2488,6 +2484,7 @@ def avaliacao_editar(review_id):
 def avaliacao_excluir(review_id):
     if not login_required():
         return redirect(url_for('admin_login'))
+    abort(410, description='Avaliações manuais desativadas.')
     avaliacao = _one('SELECT * FROM review WHERE id = ? LIMIT 1', review_id)
     if not avaliacao:
         abort(404)
@@ -2971,6 +2968,7 @@ def _google_reviews_import_selected():
         page_token = result.get('nextPageToken') or ''
         if not page_token:
             break
+    set_config('google_reviews_last_error', '')
     set_config('google_reviews_last_sync', sync_at)
     set_config('google_reviews_ready', '1')
     _google_reviews_prune_expired()
@@ -2988,6 +2986,7 @@ def google_reviews_sync():
         count = _google_reviews_import_selected()
         return jsonify({'ok': True, 'imported': count})
     except Exception as exc:
+        set_config('google_reviews_last_error', str(exc)[:300])
         return jsonify({'ok': False, 'error': str(exc)[:300]}), 502
 
 
