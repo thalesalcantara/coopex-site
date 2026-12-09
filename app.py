@@ -2780,7 +2780,7 @@ def _google_reviews_profiles():
                 if not location.get('name'):
                     continue
                 profiles.append({
-                    'name': location['name'],
+                    'name': account_name + '/' + location['name'],
                     'title': str(location.get('title') or 'Perfil sem nome')[:180],
                     'account': str(account.get('accountName') or account.get('name') or 'Conta Google')[:180],
                 })
@@ -2935,15 +2935,15 @@ def _google_reviews_import_selected():
             set_config('google_reviews_stats_expires_at', expires_at)
             first_page = False
         for review in result.get('reviews', []):
-            google_id = str(review.get('name') or '').strip()
+            google_id = str(review.get('name') or (parent + '/reviews/' + review['reviewId'] if review.get('reviewId') else '')).strip()
             if not google_id:
                 continue
             reviewer = review.get('reviewer') or {}
             name = str(reviewer.get('displayName') or 'Cliente do Google')[:180]
             comment = str(review.get('comment') or '').strip()
-            if not comment:
+            stars = {'ONE': 1, 'TWO': 2, 'THREE': 3, 'FOUR': 4, 'FIVE': 5}.get(str(review.get('starRating') or '').upper(), 0)
+            if not stars:
                 continue
-            stars = {'ONE': 1, 'TWO': 2, 'THREE': 3, 'FOUR': 4, 'FIVE': 5}.get(str(review.get('starRating') or '').upper(), 5)
             updated = str(review.get('updateTime') or review.get('createTime') or '')
             try:
                 dt = datetime.fromisoformat(updated.replace('Z', '+00:00'))
