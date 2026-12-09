@@ -3129,7 +3129,7 @@ _google_admin_panel = r'''<section class="admin-box google-reviews-admin" id="av
   </div>
   {% if google_reviews_connected %}
   <div class="google-profile-picker"><label for="googleProfileSelect">Perfil da Empresa</label>
-    <select id="googleProfileSelect"><option value="">Clique em “Carregar perfis da empresa”</option></select>
+    <select id="googleProfileSelect">{% if google_reviews_location_name %}<option value="{{ google_reviews_location_name }}">{{ google_reviews_profile }}</option>{% else %}<option value="">Clique em “Carregar perfis da empresa”</option>{% endif %}</select>
     <button class="btn secondary" id="googleSaveProfile" type="button">Salvar perfil</button>
     <button class="btn primary" id="googleSyncReviews" type="button">Importar / atualizar avaliações</button>
     <small>O Google autoriza cache temporário por até 30 dias. A COOPEX atualiza os dados e remove conteúdo expirado; novas avaliações entram ocultas até aprovação.</small>
@@ -3154,7 +3154,7 @@ _google_admin_panel = r'''<section class="admin-box google-reviews-admin" id="av
     </article>
     {% endfor %}
   </div>
-  {% else %}<p class="admin-help">Nenhuma avaliação importada ainda. As avaliações antigas do site permanecem até a primeira importação validada.</p>{% endif %}
+  {% else %}<p class="admin-help">Nenhuma avaliação do Google importada ainda. Clique em Importar / atualizar avaliações.</p>{% endif %}
 </section>
 <script>
 (() => {
@@ -3162,17 +3162,19 @@ _google_admin_panel = r'''<section class="admin-box google-reviews-admin" id="av
  const select=document.getElementById('googleProfileSelect');
  const csrf={{ google_csrf|tojson }};
  const tell=(text,ok=false)=>{if(msg){msg.textContent=text;msg.dataset.kind=ok?'ok':'error'}};
- const post=async(url,data)=>{data.set('csrf_token',csrf);const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data.toString(),credentials:'same-origin'});return await r.json()};
+ const post=async(url,data)=>{data.set('csrf_token',csrf);const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data.toString(),credentials:'same-origin'});const raw=await r.text();try{return JSON.parse(raw)}catch(_){throw new Error('Falha na solicitação (HTTP '+r.status+'). Atualize a página e tente novamente.')}};
  document.getElementById('googleLoadProfiles')?.addEventListener('click',async()=>{try{tell('Buscando perfis autorizados…',true);const r=await fetch('/admin-coopex/google/perfis',{credentials:'same-origin'});const d=await r.json();if(!d.ok)throw new Error(d.error||'Não foi possível buscar os perfis.');select.replaceChildren();for(const p of d.profiles){const o=document.createElement('option');o.value=p.name;o.textContent=p.title+' — '+p.account;if(p.name==={{ google_reviews_location_name|tojson }})o.selected=true;select.appendChild(o)}if(!d.profiles.length)throw new Error('A conta conectada não tem perfis disponíveis.');tell(d.profiles.length+' perfil(is) encontrado(s). Selecione o da COOPEX.',true)}catch(e){tell(e.message)}});
  document.getElementById('googleSaveProfile')?.addEventListener('click',async()=>{try{const d=await post('/admin-coopex/google/perfil',new URLSearchParams({location_name:select.value||''}));if(!d.ok)throw new Error(d.error);tell('Perfil salvo. Agora importe as avaliações.',true)}catch(e){tell(e.message)}});
- document.getElementById('googleSyncReviews')?.addEventListener('click',async e=>{try{e.currentTarget.disabled=true;tell('Importando todas as páginas de avaliações…',true);const d=await post('/admin-coopex/google/sincronizar',new URLSearchParams());if(!d.ok)throw new Error(d.error);tell('Importação concluída. '+d.imported+' avaliações atualizadas ou recebidas. As novas estão ocultas.',true);location.reload()}catch(e){tell(e.message)}finally{e.currentTarget.disabled=false}});
+ document.getElementById('googleSyncReviews')?.addEventListener('click',async e=>{const button=e.currentTarget;try{button.disabled=true;tell('Importando todas as páginas de avaliações…',true);const d=await post('/admin-coopex/google/sincronizar',new URLSearchParams());if(!d.ok)throw new Error(d.error);tell('Importação concluída. '+d.imported+' avaliações atualizadas ou recebidas. As novas estão ocultas.',true);location.reload()}catch(e){tell(e.message)}finally{button.disabled=false}});
  document.getElementById('googleReviewFilter')?.addEventListener('change',e=>{for(const card of document.querySelectorAll('.google-review-admin-card'))card.hidden=e.target.value!=='0'&&card.dataset.googleStars!==e.target.value});
  document.querySelectorAll('[data-google-review-form]').forEach(form=>form.addEventListener('submit',async e=>{e.preventDefault();try{const d=await post(form.action,new URLSearchParams(new FormData(form)));if(!d.ok)throw new Error(d.error);tell('Seleção da avaliação salva.',true)}catch(err){tell(err.message)}}));
 })();
 </script>'''
 
 _admin = TEMPLATES['admin_dashboard.html']
-_admin = _admin.replace('<section class="admin-box">\n      <h2>Avaliações estilo Google</h2>', _google_admin_panel + '\n<section class="admin-box">\n      <h2>Avaliações manuais</h2>', 1)
+_manual_start = _admin.index('<section class="admin-box">\n      <h2>Avaliações estilo Google</h2>')
+_manual_end = _admin.index('</section>', _manual_start) + len('</section>')
+_admin = _admin[:_manual_start] + _google_admin_panel + _admin[_manual_end:]
 TEMPLATES['admin_dashboard.html'] = _admin.replace('</head>', '''<style id="google-reviews-admin-style">
 .google-reviews-admin{border:1px solid #c8def7!important;background:linear-gradient(145deg,#ffffffed,#edf6ffed)!important;box-shadow:0 14px 36px #16529c18,inset 0 1px 0 #fff!important;border-radius:22px!important;padding:clamp(16px,2vw,26px)!important}
 .google-admin-heading,.google-admin-status,.google-admin-actions,.google-review-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
