@@ -3436,7 +3436,7 @@ _mascot_svg = r'''<svg class="coop-vector-mascot" xmlns="http://www.w3.org/2000/
 <g class="cm-leg cm-leg-a"><path d="M94 163 Q77 173 83 195 L83 212" fill="none" stroke="url(#cmLimb)" stroke-width="20" stroke-linecap="round"/><path d="M75 202 Q85 208 94 202 L98 218 Q92 225 68 224 Q59 221 64 213Z" fill="url(#cmGlove)"/><path d="M74 205 L91 206 L94 215 L70 215Z" fill="#244f91"/></g>
 <g class="cm-leg cm-leg-b"><path d="M137 163 Q153 173 146 195 L146 212" fill="none" stroke="url(#cmLimb)" stroke-width="20" stroke-linecap="round"/><path d="M137 202 Q146 208 155 202 L166 216 Q170 225 140 224 L132 218Z" fill="url(#cmGlove)"/><path d="M139 205 L154 205 L161 215 L136 215Z" fill="#244f91"/></g>
 <path d="M169 100 Q190 119 178 147" fill="none" stroke="url(#cmLimb)" stroke-width="15" stroke-linecap="round"/>
-<path d="M65 99 Q45 112 53 143" fill="none" stroke="url(#cmLimb)" stroke-width="15" stroke-linecap="round"/>
+
 <path d="M53 73 Q69 55 115 55 Q163 55 180 78 Q199 111 179 145 Q161 173 114 173 Q68 173 48 145 Q31 111 53 73Z" fill="url(#cmBody)" stroke="#08766f" stroke-width="1.1"/>
 <path d="M60 80 Q83 62 118 64" fill="none" stroke="#70d9c5" stroke-opacity=".42" stroke-width="3" stroke-linecap="round"/>
 <g transform="translate(94 40)"><ellipse rx="20" ry="24" fill="#086e60"/><ellipse rx="16" ry="20" fill="url(#cmGlove)"/><circle r="11" fill="url(#cmIris)"/><circle r="6.5" fill="#151a17"/><circle cx="-3" cy="-5" r="3" fill="white"/><g class="cm-wink"><ellipse rx="17" ry="20" fill="url(#cmBody)"/><path d="M-12 1 Q0 10 12 1" fill="none" stroke="#173831" stroke-width="3" stroke-linecap="round"/></g></g>
@@ -3446,7 +3446,7 @@ _mascot_svg = r'''<svg class="coop-vector-mascot" xmlns="http://www.w3.org/2000/
 <text x="116" y="117" fill="white" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" font-weight="400" letter-spacing="-.7">somos</text>
 <text x="110" y="143" fill="white" text-anchor="middle" font-family="Arial,sans-serif" font-size="29" font-weight="700" letter-spacing="-2">coop</text><path d="M150 129 l8 7 -8 7 M159 129 l8 7 -8 7" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M173 139 Q181 134 187 142 Q192 151 183 158 L174 164 Q165 163 163 155 Q161 145 173 139Z" fill="url(#cmGlove)"/>
-<g class="cm-arm"><path d="M58 101 Q40 110 40 132 Q43 145 56 149" fill="none" stroke="url(#cmLimb)" stroke-width="14" stroke-linecap="round"/><g transform="translate(55 148)"><path d="M-11 -7 Q-5 -14 4 -9 Q14 -8 13 2 Q13 11 5 13 L-7 10 Q-14 7 -13 0Z" fill="url(#cmGlove)"/><path d="M-8 -4 L-21 -4" stroke="url(#cmGlove)" stroke-width="7" stroke-linecap="round"/><path d="M-3 2 Q6 4 8 1 M-3 6 Q5 8 7 5" fill="none" stroke="#b0bec5" stroke-width="1.2" stroke-linecap="round"/></g></g>
+<g class="cm-arm"><path d="M58 101 L58 143" fill="none" stroke="url(#cmLimb)" stroke-width="14" stroke-linecap="round"/><g transform="translate(58 148)"><path d="M-10 -8 Q-5 -13 5 -9 Q12 -6 12 3 Q12 10 5 12 L-6 10 Q-13 7 -12 0Z" fill="url(#cmGlove)"/><path d="M0 5 L0 23" stroke="url(#cmGlove)" stroke-width="7" stroke-linecap="round"/><path d="M-7 1 Q-2 4 -1 1 M5 1 Q10 4 10 0" fill="none" stroke="#b0bec5" stroke-width="1.2" stroke-linecap="round"/></g></g>
 </svg>'''
 TEMPLATES['index.html'] = _site_re.sub(r'(<a\b[^>]*class="somos-wrap"[^>]*>\s*)<img\b[^>]*>(\s*</a>)', lambda m:m.group(1)+_mascot_svg+m.group(2), TEMPLATES['index.html'], count=1)
 TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-vector-rig">
@@ -3461,7 +3461,7 @@ html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{--cm-si
 .cm-wink{opacity:0;animation:cmWink 3.6s infinite}
 .topo .coopex-brand-official.cm-pulse{animation:cmLogo 3.6s infinite!important}
 @keyframes cmSwing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
-@keyframes cmPoint{0%,15%,85%,100%{transform:rotate(0)}35%,64%{transform:rotate(82deg)}}
+@keyframes cmPoint{0%,15%,85%,100%{transform:rotate(0)}35%,64%{transform:rotate(90deg)}}
 @keyframes cmWink{0%,33%,48%,100%{opacity:0}37%,43%{opacity:1}}
 @keyframes cmLogo{0%,33%,65%,100%{filter:brightness(1)}39%,55%{filter:brightness(1.25) drop-shadow(0 0 4px #70b9ff)}47%{filter:brightness(1)}}
 @media(max-width:680px){html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{--cm-size:84px}}
