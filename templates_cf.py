@@ -3359,18 +3359,7 @@ html body.coopex-liquid.prism.luminous #inicio .home-partner-track{padding-block
 html body.coopex-liquid.prism.luminous:has(#inicio.active):not(.customer-embedded) footer.footer-royal.footer-reference .footer-royal-grid{min-height:36px!important;padding:7px clamp(16px,3vw,48px)!important}
 }
 </style>
-<script>
-/* The supplied transparent reversed mark uses white lettering. Retain the original
-   resolution and change only near-neutral light lettering to navy on the light header. */
-(()=>{const im=document.querySelector('.topo a.somos-wrap img');if(!im)return;
-function positive(){if(!im.naturalWidth||im.dataset.positive)return;im.dataset.positive='1';try{
-const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),a=d.data;
-for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2];if(a[i+3]&&Math.min(r,g,b)>140&&Math.max(r,g,b)-Math.min(r,g,b)<38){a[i]=18;a[i+1]=54;a[i+2]=95;}}
-x.putImageData(d,0,0);im.src=c.toDataURL('image/png');
-}catch(e){delete im.dataset.positive}}
-if(im.complete)positive();else im.addEventListener('load',positive,{once:true});
-})();
-</script></body>''', 1)
+</body>''', 1)
 
 
 # Logo-first partner showcase: compact heading and full logo area.
@@ -3435,31 +3424,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script></body>''', 1)
 
 
-# Animated cooperative mascot, anchored to the existing footer logo.
-TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-footer-mascot">
-body:not(.customer-embedded) footer.footer-royal{overflow:visible!important;position:relative!important}
-body:not(.customer-embedded) footer.footer-royal .footer-logos{position:relative!important;overflow:visible!important}
-footer.footer-royal .footer-mascot{position:absolute;left:calc(100% + 12px);top:0;transform:translateY(-67%);width:78px;height:auto;display:block;z-index:12;pointer-events:none;background:transparent!important;border:0!important;box-shadow:none!important}
-footer.footer-royal .footer-mascot img{display:block;width:100%;height:auto;background:transparent!important;object-fit:contain}
-@media(max-width:680px){footer.footer-royal .footer-mascot{width:52px;left:calc(100% + 3px)}}
-body.customer-embedded .footer-mascot{display:none!important}
-</style><script>
-(()=>{const logos=document.querySelector('footer.footer-royal .footer-logos');if(!logos||logos.querySelector('.footer-mascot'))return;
-const old=logos.querySelector('.footer-logo-somos');
-const mascot=document.createElement('span');mascot.className='footer-mascot';const img=document.createElement('img');img.alt='Mascote Somos Coop';img.decoding='async';img.onload=()=>{if(old)old.style.display='none'};img.onerror=()=>mascot.remove();mascot.appendChild(img);logos.appendChild(mascot);img.src="{{ url_for('static', filename='img/somos-coop-mascote.webp') }}";
-})();
-</script></body>''', 1)
 
-
-# Use the actual production footer markup (the legacy footer-logos is absent).
-TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-mascot-reference-fix">
-html body.coopex-liquid.prism.luminous footer.footer-reference{overflow:visible!important;position:relative!important;z-index:15!important}
-html body.coopex-liquid.prism.luminous footer.footer-reference .footer-reference-brand{position:relative!important;overflow:visible!important}
-html body.coopex-liquid.prism.luminous footer.footer-reference .footer-mascot{left:clamp(145px,17vw,245px)!important;top:50%!important;transform:translateY(-76%)!important;width:88px!important;z-index:30!important}
-html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap img{filter:brightness(.48) saturate(2)!important}
-@media(max-width:680px){html body.coopex-liquid.prism.luminous footer.footer-reference .footer-mascot{left:auto!important;right:-48px!important;width:48px!important}}
-</style><script>
-(()=>{const brand=document.querySelector('footer.footer-reference .footer-reference-brand');if(!brand||brand.querySelector('.footer-mascot'))return;
-const mascot=document.createElement('span');mascot.className='footer-mascot';const img=document.createElement('img');img.alt='Mascote Somos Coop';img.decoding='async';mascot.appendChild(img);brand.appendChild(mascot);img.src="{{ url_for('static', filename='img/somos-coop-mascote.webp') }}";img.onerror=()=>{if(!img.dataset.fallback){img.dataset.fallback='1';img.src="{{ url_for('static', filename='img/somos-coop-mascote.gif') }}";}};
-})();
-</script></body>''', 1)
+# Use the animated mascot in the existing SomosCoop header position; no legacy footer injection.
+def _coopex_mascot_header(m):
+    return m.group(1) + '<img class="somos-mascote-animado" src="/static/img/somos-coop-mascote.webp" alt="Mascote Somos Coop" decoding="async" onerror="this.onerror=null;this.src=\'/static/img/somos-coop-mascote.gif\'">' + m.group(2)
+TEMPLATES['index.html'] = _site_re.sub(r'(<a\b[^>]*class="somos-wrap"[^>]*>\s*)<img\b[^>]*>(\s*</a>)', _coopex_mascot_header, TEMPLATES['index.html'], count=1)
+TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-somos-mascot-final">
+html body.coopex-liquid.prism.luminous .topo .container.nav{overflow:visible!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{height:42px!important;width:72px!important;min-width:48px!important;position:relative!important;overflow:visible!important;align-self:center!important;background:none!important;border:0!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap img.somos-mascote-animado{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-46%)!important;height:64px!important;width:64px!important;max-height:none!important;max-width:none!important;object-fit:contain!important;filter:none!important;opacity:1!important;mix-blend-mode:normal!important;z-index:40!important}
+@media(max-width:680px){html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{width:45px!important;min-width:35px!important}html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap img.somos-mascote-animado{width:46px!important;height:46px!important}}
+</style></body>''', 1)
