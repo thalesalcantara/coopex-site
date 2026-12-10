@@ -3433,3 +3433,19 @@ function init(){scan();const root=document.querySelector('#inicio .home-partners
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script></body>''', 1)
+
+
+# Animated cooperative mascot, anchored to the existing footer logo.
+TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-footer-mascot">
+body:not(.customer-embedded) footer.footer-royal{overflow:visible!important;position:relative!important}
+body:not(.customer-embedded) footer.footer-royal .footer-logos{position:relative!important;overflow:visible!important}
+footer.footer-royal .footer-mascot{position:absolute;left:calc(100% + 12px);top:0;transform:translateY(-67%);width:78px;height:auto;display:block;z-index:12;pointer-events:none;background:transparent!important;border:0!important;box-shadow:none!important}
+footer.footer-royal .footer-mascot img{display:block;width:100%;height:auto;background:transparent!important;object-fit:contain}
+@media(max-width:680px){footer.footer-royal .footer-mascot{width:52px;left:calc(100% + 3px)}}
+body.customer-embedded .footer-mascot{display:none!important}
+</style><script>
+(()=>{const logos=document.querySelector('footer.footer-royal .footer-logos');if(!logos||logos.querySelector('.footer-mascot'))return;
+const old=logos.querySelector('.footer-logo-somos');
+const mascot=document.createElement('span');mascot.className='footer-mascot';const img=document.createElement('img');img.alt='Mascote Somos Coop';img.decoding='async';img.onload=()=>{if(old)old.style.display='none'};img.onerror=()=>mascot.remove();mascot.appendChild(img);logos.appendChild(mascot);img.src="{{ url_for('static', filename='img/somos-coop-mascote.webp') }}";
+})();
+</script></body>''', 1)
