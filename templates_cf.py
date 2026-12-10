@@ -3450,7 +3450,7 @@ html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap img.som
 @media(prefers-reduced-motion:reduce){.topo .coopex-brand-official.mascot-glow{animation:none!important}}
 </style><script>
 (()=>{const nav=document.querySelector('.topo .container.nav'),mascot=nav?.querySelector('a.somos-wrap'),logo=nav?.querySelector('.coopex-brand-official');if(!mascot||!logo)return;
-function align(){const n=nav.getBoundingClientRect(),l=logo.getBoundingClientRect();nav.style.setProperty('--mascot-seat-x',Math.round(Math.max(0,l.right-n.left-8))+'px')}
+function align(){const n=nav.getBoundingClientRect(),l=logo.getBoundingClientRect();nav.style.setProperty('--mascot-seat-x',Math.round(Math.max(0,l.right-n.left+10))+'px')}
 align();window.addEventListener('load',align,{once:true});window.addEventListener('resize',align,{passive:true});if(document.fonts)document.fonts.ready.then(align);
 })();
 </script></body>''', 1)
@@ -3484,3 +3484,11 @@ requestAnimationFrame(draw)}
 if(im.complete)build();else im.addEventListener('load',build,{once:true});
 })();
 </script></body>''', 1)
+
+# Explicit square dimensions prevent flex/grid compression at browser zoom levels.
+TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-mascot-proportional-size">
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{--mascot-size:112px;width:var(--mascot-size)!important;height:var(--mascot-size)!important;min-width:var(--mascot-size)!important;min-height:var(--mascot-size)!important;max-width:var(--mascot-size)!important;max-height:var(--mascot-size)!important;flex:none!important;box-sizing:border-box!important;bottom:calc(var(--mascot-size)*-.34)!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap canvas.mascot-rig{display:block!important;width:var(--mascot-size)!important;height:var(--mascot-size)!important;min-width:var(--mascot-size)!important;min-height:var(--mascot-size)!important;max-width:none!important;max-height:none!important;object-fit:contain!important}
+@media(max-width:680px){html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{--mascot-size:84px}}
+@media(max-width:360px){html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{--mascot-size:72px}}
+</style></body>''', 1)
