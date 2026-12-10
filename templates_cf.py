@@ -3455,20 +3455,33 @@ align();window.addEventListener('load',align,{once:true});window.addEventListene
 })();
 </script></body>''', 1)
 
-# Continuous, single-image seated animation with proportional geometry.
-TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-mascot-rig">
-html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{width:clamp(70px,7vw,100px)!important;height:auto!important;aspect-ratio:1!important;bottom:calc(-1 * clamp(23px,2.4vw,34px))!important;overflow:visible!important}
-html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap .mascot-rig{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-@media(max-width:680px){html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{width:58px!important;bottom:-19px!important}}
+# One fixed pose, with continuous articulated arm and leg movement.
+TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-mascot-rig-v2">
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{width:clamp(76px,7.2vw,108px)!important;height:auto!important;aspect-ratio:1!important;bottom:calc(-1 * clamp(24px,2.3vw,34px))!important;overflow:visible!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap .mascot-rig{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:1;pointer-events:none}
+@media(max-width:680px){html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{width:62px!important;bottom:-20px!important}}
 </style><script>
-(()=>{const wrap=document.querySelector('.topo .container.nav a.somos-wrap'),im=wrap?.querySelector('.somos-mascote-animado');if(!im)return;
+(()=>{const wrap=document.querySelector('.topo .container.nav a.somos-wrap'),im=wrap?.querySelector('.somos-mascote-animado'),logo=document.querySelector('.topo .coopex-brand-official');if(!im)return;
 function build(){if(!im.naturalWidth||wrap.querySelector('.mascot-rig'))return;
-const c=document.createElement('canvas');c.className='mascot-rig';c.width=432;c.height=432;const x=c.getContext('2d');wrap.append(c);im.style.setProperty('visibility','hidden','important');
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const W=im.naturalWidth,H=im.naturalHeight;let start=null;
-function draw(now){if(start===null)start=now;const t=reduced?0:(now-start)/1000;x.clearRect(0,0,432,432);x.save();x.scale(432/W,432/H);
-const split=Math.round(H*.68);x.drawImage(im,0,0,W,split,0,0,W,split);
-for(let j=0;j<2;j++){const a=j*W/2,b=W/2; x.save();x.translate(a+b/2,split);x.rotate(Math.sin(t*2.6+j*Math.PI)*.065);x.drawImage(im,a,split,b,H-split,-b/2,0,b,H-split);x.restore()}
-x.restore();if(!reduced)requestAnimationFrame(draw)}
+const c=document.createElement('canvas');c.className='mascot-rig';c.width=648;c.height=648;const x=c.getContext('2d');wrap.append(c);im.style.setProperty('visibility','hidden','important');
+const base=document.createElement('canvas');base.width=base.height=216;const b=base.getContext('2d');b.drawImage(im,32,4,155,210);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let start=null,glow=false;
+function line(points,width,color){x.beginPath();x.moveTo(...points[0]);for(let i=1;i<points.length;i++)x.lineTo(...points[i]);x.lineWidth=width;x.lineJoin=x.lineCap='round';x.strokeStyle=color;x.stroke()}
+function smooth(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+function draw(now){if(start===null)start=now;const t=reduced?0:(now-start)/1000,p=t%8;const wave=smooth((p-.8)/.7)*(1-smooth((p-3)/.6));const point=smooth((p-3)/.7)*(1-smooth((p-5.7)/.7));const active=Math.max(wave,point);
+x.clearRect(0,0,648,648);x.save();x.scale(3,3);
+for(let j=0;j<2;j++){const a=j*108;x.save();x.translate(a+54,142);x.rotate(Math.sin(t*2.5+j*Math.PI)*.055);x.drawImage(base,a,142,108,74,-54,0,108,74);x.restore()}
+x.drawImage(base,0,0,216,145,0,0,216,145);
+if(active>.005){
+// Cover the original resting glove only while moving the same-side arm.
+x.save();x.globalAlpha=active;x.beginPath();x.moveTo(40,104);x.quadraticCurveTo(33,120,49,143);x.quadraticCurveTo(64,154,81,146);x.lineTo(89,131);x.quadraticCurveTo(62,131,53,106);x.closePath();const fill=x.createLinearGradient(45,100,80,153);fill.addColorStop(0,'#078b87');fill.addColorStop(1,'#034f51');x.fillStyle=fill;x.fill();x.restore();
+const angle=(-.35-1.8*wave-.95*point+Math.sin(t*7)*.18*wave);const shoulder=[48,101],elbow=[48-16*active,119-12*wave-8*point];const hand=[elbow[0]+Math.sin(angle)*25,elbow[1]+Math.cos(angle)*25];
+line([shoulder,elbow,hand],12,'#034f51');line([shoulder,elbow,hand],8,'#078b87');
+x.save();x.translate(...hand);x.rotate(-.4*wave+.15*Math.sin(t*7)*wave);const g=x.createLinearGradient(-10,-9,9,9);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#b9c7cc');x.fillStyle=g;x.strokeStyle='#9eafb5';x.lineWidth=.8;x.beginPath();x.ellipse(0,0,9,8,0,0,Math.PI*2);x.fill();x.stroke();
+if(point>.15){line([[0,-2],[-10,-2],[-20,-2]],6,'#dbe4e6');line([[-2,-4],[-18,-4]],3,'#fff');}else{for(let k=0;k<4;k++){line([[-6+k*4,-3],[-7+k*4,-13-(k===1?3:0)]],3.8,'#e7eef0')}}
+x.restore();
+}
+x.restore();const pointing=!reduced&&p>=3.7&&p<5.7;if(pointing!==glow){logo?.classList.toggle('mascot-glow',pointing);glow=pointing}if(!reduced)requestAnimationFrame(draw)}
 requestAnimationFrame(draw)}
 if(im.complete)build();else im.addEventListener('load',build,{once:true});
 })();
