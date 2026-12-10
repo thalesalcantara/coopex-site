@@ -3474,18 +3474,12 @@ for(let j=0;j<2;j++){const a=j*108;x.save();x.translate(a+54,142);x.rotate(Math.
 x.drawImage(base,0,0,216,145,0,0,216,145);
 // Smooth unilateral wink during the pointing hold, preserving the other eye.
 const wink=smooth((p-4.10)/.14)*(1-smooth((p-4.43)/.17));
-if(!reduced&&wink>.001){x.save();x.translate(84,32);x.scale(1,1);x.beginPath();x.ellipse(0,0,12,13,0,0,Math.PI*2);x.clip();const lid=x.createLinearGradient(0,-13,0,13);lid.addColorStop(0,'#087d72');lid.addColorStop(1,'#035c59');x.fillStyle=lid;x.fillRect(-13,-14,26,26*wink);if(wink>.7){x.beginPath();x.moveTo(-9,2);x.quadraticCurveTo(0,6,9,2);x.strokeStyle='#123b38';x.lineWidth=2.1;x.lineCap='round';x.stroke()}x.restore();}
+if(false&&wink>.001){x.save();x.translate(84,32);x.scale(1,1);x.beginPath();x.ellipse(0,0,12,13,0,0,Math.PI*2);x.clip();const lid=x.createLinearGradient(0,-13,0,13);lid.addColorStop(0,'#087d72');lid.addColorStop(1,'#035c59');x.fillStyle=lid;x.fillRect(-13,-14,26,26*wink);if(wink>.7){x.beginPath();x.moveTo(-9,2);x.quadraticCurveTo(0,6,9,2);x.strokeStyle='#123b38';x.lineWidth=2.1;x.lineCap='round';x.stroke()}x.restore();}
 
-if(active>.005){
-// Cover the original resting glove only while moving the same-side arm.
-x.save();x.globalAlpha=active;x.beginPath();x.moveTo(40,104);x.quadraticCurveTo(33,120,49,143);x.quadraticCurveTo(64,154,81,146);x.lineTo(89,131);x.quadraticCurveTo(62,131,53,106);x.closePath();const fill=x.createLinearGradient(45,100,80,153);fill.addColorStop(0,'#078b87');fill.addColorStop(1,'#034f51');x.fillStyle=fill;x.fill();x.restore();
-const angle=(-.35-1.8*wave-.95*point+Math.sin(t*7)*.18*wave);const shoulder=[48,101],elbow=[48-16*active,119-12*wave-8*point];const hand=[elbow[0]+Math.sin(angle)*25,elbow[1]+Math.cos(angle)*25];
-line([shoulder,elbow,hand],12,'#034f51');line([shoulder,elbow,hand],8,'#078b87');
-x.save();x.translate(...hand);x.rotate(-.4*wave+.15*Math.sin(t*7)*wave);const g=x.createLinearGradient(-10,-9,9,9);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#b9c7cc');x.fillStyle=g;x.strokeStyle='#9eafb5';x.lineWidth=.8;x.beginPath();x.ellipse(0,0,9,8,0,0,Math.PI*2);x.fill();x.stroke();
-if(point>.15){line([[0,-2],[-10,-2],[-20,-2]],6,'#dbe4e6');line([[-2,-4],[-18,-4]],3,'#fff');}else{for(let k=0;k<4;k++){line([[-6+k*4,-3],[-7+k*4,-13-(k===1?3:0)]],3.8,'#e7eef0')}}
-x.restore();
-}
-x.restore();const pointing=!reduced&&p>=3.7&&p<5.7;if(pointing!==glow){logo?.classList.toggle('mascot-glow',pointing);glow=pointing}if(!reduced)requestAnimationFrame(draw)}
+
+// Retain the original textured arm; no flat overlay or duplicate limb.
+
+x.restore();const pointing=false;if(pointing!==glow){logo?.classList.toggle('mascot-glow',pointing);glow=pointing}if(!reduced)requestAnimationFrame(draw)}
 requestAnimationFrame(draw)}
 if(im.complete)build();else im.addEventListener('load',build,{once:true});
 })();
