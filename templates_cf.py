@@ -3307,97 +3307,34 @@ html body.coopex-liquid.prism.luminous footer.footer-royal.footer-reference .foo
 </style></body>''', 1)
 
 
-# Premium institutional layout. The home hero has its own component names so
-# the legacy prism sizing script and CSS cannot affect its layout.
-_premium_hero = r'''<section class="px-hero" aria-label="Entregas e logística">
-  <div class="px-hero-inner">
-    <div class="px-copy">
-      <span class="px-kicker">DESDE 2002 · NATAL E GRANDE NATAL</span>
-      <h1>{{ cfg.titulo_principal }}</h1>
-      <p>{{ cfg.subtitulo_principal }}</p>
-      <div class="px-actions">
-        <button class="px-primary" type="button" onclick="abrirClienteIntegrado()">Solicitar entrega <span aria-hidden="true">→</span></button>
-        <a class="px-secondary" target="_blank" rel="noopener" href="https://wa.me/55{{ cfg.whatsapp|replace(' ', '')|replace('(', '')|replace(')', '')|replace('-', '') }}">Falar no WhatsApp</a>
-      </div>
-      <div class="px-recognition">
-        <img src="{{ url_for('static', filename='selo.png') }}" alt="" width="44" height="44">
-        <div><strong>Reconhecimento de Utilidade Pública</strong><span>A primeira cooperativa de motofretistas de Natal a obter o título.</span></div>
-      </div>
-    </div>
-    <div class="px-photo">
-      {% if cfg.imagem_destaque %}<img src="{{ arquivo_url(cfg.imagem_destaque) }}" alt="Cooperado da COOPEX em Natal" fetchpriority="high" decoding="async">{% else %}<span>COOPEX Entregas</span>{% endif %}
-    </div>
-  </div>
-</section>
-<section class="px-services" aria-label="Nossas soluções">
-  <div class="px-service-heading"><span class="px-kicker">SOLUÇÕES PARA SEU DIA A DIA</span><h2>Logística que aproxima.</h2><a href="/servicos">Conheça nossos serviços →</a></div>
-  <div class="px-service"><span>01</span><h3>Entregas avulsas</h3><p>Motofrete para pessoas e empresas.</p></div>
-  <div class="px-service"><span>02</span><h3>Delivery comercial</h3><p>Atendimento a restaurantes, farmácias e estabelecimentos.</p></div>
-  <div class="px-service"><span>03</span><h3>Logística empresarial</h3><p>Coletas, documentos e contratos de entrega.</p></div>
-</section>
-<div class="px-section-heading"><span class="px-kicker">CONFIANÇA DE QUEM CONTRATA</span><h2>O que nossos clientes dizem</h2></div>'''
-_premium_html = TEMPLATES['index.html']
-_premium_html, _premium_count = _site_re.subn(r'<div class="hero">\s*<div class="container hero-container">.*?(?=<section id="avaliacoesGoogle")', lambda _: _premium_hero + '\n', _premium_html, count=1, flags=_site_re.S)
-if _premium_count != 1:
-    _premium_html = TEMPLATES['index.html']
-# Keep the existing dynamic reviews, partner carousel, dialogs, and customer portal.
-_premium_html = _premium_html.replace('</body>', r'''<style id="coopex-premium-institutional-v2">
-html body.coopex-liquid.prism.luminous:not(.customer-embedded){background:#f5f7fa!important;color:#152d48!important;font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important;height:auto!important;min-height:100dvh!important;max-height:none!important;overflow-y:auto!important;display:flex!important;flex-direction:column!important;gap:0!important}
+# Refine the proven original layout without changing hero geometry or behavior.
+TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-institutional-refined">
+html body.coopex-liquid.prism.luminous{--site-gutter:clamp(10px,1.05vw,20px);--glass:#f3f7fc;--edge:0 3px 12px #183e7010}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded){background:#edf3fa!important}
 html body.coopex-liquid.prism.luminous:not(.customer-embedded)::before,html body.coopex-liquid.prism.luminous:not(.customer-embedded)::after{display:none!important}
-html body.coopex-liquid.prism.luminous>.topo{background:#fff!important;box-shadow:0 1px 0 #dfe6ef!important;border:0!important;border-radius:0!important;padding:0!important;width:100%!important}
-html body.coopex-liquid.prism.luminous>.topo .container.nav{width:min(1440px,94%)!important;min-height:76px!important;background:#fff!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:10px 0!important;gap:18px!important}
-html body.coopex-liquid.prism.luminous>.topo .container.nav .brand{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0!important}
-html body.coopex-liquid.prism.luminous>.topo .container.nav .brand img.coopex-brand-official{filter:none!important;max-height:54px!important}
-html body.coopex-liquid.prism.luminous>.topo .somos-wrap{background:#102d56!important;border:0!important;box-shadow:none!important;border-radius:8px!important;padding:6px!important}
-html body.coopex-liquid.prism.luminous>.topo #mainNavigation>a{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:7px!important;font-size:13px!important;font-weight:600!important;color:#26405f!important;text-shadow:none!important;min-height:44px!important;padding:8px 9px!important;flex:0 1 auto!important}
-html body.coopex-liquid.prism.luminous>.topo #mainNavigation>a:not(.customer-access)>svg{display:none!important}
-html body.coopex-liquid.prism.luminous>.topo #mainNavigation>a.active{color:#0758c7!important;background:#edf4ff!important}
-html body.coopex-liquid.prism.luminous>.topo #mainNavigation>a.customer-access{background:#0758c7!important;color:#fff!important;border-radius:8px!important;padding:10px 15px!important}
-html body.coopex-liquid.prism.luminous>.topo #mainNavigation>a:focus-visible{outline:2px solid #0758c7!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded)>main{display:block!important;flex:1 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded)>main>#inicio.active{display:block!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:0 0 42px!important;margin:0!important}
-.px-hero{background:#eaf1f9;padding:0!important;margin:0!important}
-.px-hero-inner{max-width:1440px;margin:0 auto;display:grid;grid-template-columns:minmax(0,43%) minmax(0,57%);min-height:420px;align-items:stretch}
-.px-copy{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(26px,4vw,64px);gap:16px}
-.px-kicker{font-size:11px;font-weight:750;letter-spacing:.115em;color:#0758c7}
-.px-copy h1{font-size:clamp(30px,3.15vw,48px);line-height:1.09;letter-spacing:-.04em;color:#102d50;font-weight:760;margin:0}
-.px-copy>p{font-size:16px;line-height:1.65;color:#425873;margin:0;max-width:52ch}
-.px-actions{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 0;width:100%}
-.px-primary,.px-secondary{font:600 14px/1.25 system-ui,sans-serif;text-align:center;display:inline-flex;justify-content:center;align-items:center;gap:12px;padding:13px 18px;min-height:46px;border-radius:8px;cursor:pointer;text-decoration:none;white-space:normal}
-.px-primary{background:#0758c7;color:#fff;border:1px solid #0758c7}
-.px-secondary{background:white;color:#143858;border:1px solid #ccd9e8}
-.px-primary:hover{background:#0649a7}.px-secondary:hover{background:#f4f8ff}
-.px-recognition{display:flex;align-items:center;gap:12px;padding-top:16px;border-top:1px solid #d3deeb;min-width:0}
-.px-recognition img{width:44px;height:44px;object-fit:contain;flex:0 0 44px}
-.px-recognition div{min-width:0;display:grid;gap:4px}
-.px-recognition strong{font-size:13px;color:#143858}
-.px-recognition span{font-size:12px;line-height:1.5;color:#425873}
-.px-photo{min-width:0;position:relative;min-height:380px;background:#d5e4f2;overflow:hidden;display:grid;place-items:center}
-.px-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:65% center}
-.px-services{max-width:1440px;width:94%;margin:32px auto 40px;display:grid;grid-template-columns:1.25fr repeat(3,1fr);gap:24px;padding:12px 0 30px;border-bottom:1px solid #dce4ee}
-.px-services h2,.px-section-heading h2{font-size:clamp(23px,2vw,32px);line-height:1.2;letter-spacing:-.025em;color:#102d50;margin:8px 0}
-.px-service-heading>a{font-size:13px;font-weight:650;color:#0758c7}
-.px-service{border-left:1px solid #dce4ee;padding-left:22px;min-width:0}
-.px-service>span{font-size:12px;font-weight:750;color:#0758c7}
-.px-service h3{font-size:17px;margin:10px 0 6px;color:#102d50}
-.px-service p{font-size:14px;line-height:1.5;color:#51647c;margin:0}
-.px-section-heading{max-width:1440px;width:94%;margin:0 auto 16px}
-html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-layout{width:min(1440px,94%)!important;--cxg-row:142px;--cxg-gap:14px}
-html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle :is(.cxg-score,.cxg-review){background:#fff!important;border:1px solid #dce5ef!important;box-shadow:0 3px 12px #17365d08!important;border-radius:12px!important}
-html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-review{padding:12px 15px!important;gap:4px!important}
-html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-person-info strong{font-size:15px!important;font-weight:650!important}
-html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-comment{font-size:14px!important;line-height:1.3!important;max-height:2.6em!important;font-weight:400!important}
-html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-google-link{background:#edf4ff!important;border:0!important;border-radius:7px!important}
-html body.coopex-liquid.prism.luminous #inicio .home-partners{width:min(1440px,94%)!important;margin:36px auto 0!important;background:#fff!important;border:1px solid #dce5ef!important;border-radius:12px!important;box-shadow:none!important;padding:24px!important}
-html body.coopex-liquid.prism.luminous #inicio .home-partners .partners-heading h2{font-size:24px!important;font-weight:700!important}
-html body.coopex-liquid.prism.luminous #inicio .home-partner{background:white!important;border:0!important;box-shadow:none!important;min-height:102px!important}
-html body.coopex-liquid.prism.luminous #inicio .home-partner img{height:58px!important;object-fit:contain!important}
-html body.coopex-liquid.prism.luminous #inicio .home-partner span{font-size:11px!important;font-weight:500!important}
-html body.coopex-liquid.prism.luminous #inicio :is(.loop-arrow,.see-partners){background:#edf4ff!important;color:#0758c7!important;box-shadow:none!important;border:1px solid #dce5ef!important}
-html body.coopex-liquid.prism.luminous footer.footer-royal.footer-reference{background:#0b2450!important;border:0!important;border-radius:0!important;box-shadow:none!important}
-html body.coopex-liquid.prism.luminous footer.footer-royal.footer-reference .footer-royal-grid{background:transparent!important;width:100%!important;border:0!important;border-radius:0!important;box-shadow:none!important}
-@media(min-width:1050px){html body.coopex-liquid.prism.luminous>.topo .container.nav{grid-template-columns:minmax(120px,13%) minmax(70px,7%) minmax(0,1fr)!important}html body.coopex-liquid.prism.luminous>.topo #mainNavigation{justify-content:flex-end!important;gap:9px!important;padding:0!important}}
-@media(max-width:1049px){html body.coopex-liquid.prism.luminous.menu-open>.topo #mainNavigation{background:#fff!important;border:1px solid #dce5ef!important;box-shadow:0 12px 24px #102d5020!important}html body.coopex-liquid.prism.luminous>.topo .menu-btn{background:#edf4ff!important;color:#102d50!important;border:0!important;box-shadow:none!important}.px-services{grid-template-columns:1fr 1fr}.px-copy{padding:28px}.px-hero-inner{grid-template-columns:minmax(0,50%) minmax(0,50%)}}
-@media(max-width:680px){.px-hero-inner{grid-template-columns:1fr;min-height:0}.px-photo{min-height:240px;order:-1}.px-copy{padding:26px 20px;gap:14px}.px-copy h1{font-size:32px}.px-copy>p{font-size:15px}.px-actions>*{flex:1 1 160px}.px-services{grid-template-columns:1fr;gap:18px;margin:24px auto}.px-service{padding-left:14px}.px-section-heading h2{font-size:25px}html body.coopex-liquid.prism.luminous #inicio .home-partners{padding:16px!important}}
+html body.coopex-liquid.prism.luminous .topo{background:#f7fbff!important;box-shadow:0 1px 0 #cbdbea!important;border:0!important;border-radius:0!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:5px 0!important;gap:10px!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav .brand{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav .brand img.coopex-brand-official{filter:none!important}
+html body.coopex-liquid.prism.luminous .topo .somos-wrap{background:#12366a!important;border:0!important;border-radius:9px!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous .topo #mainNavigation>a{background:transparent!important;color:#14345e!important;border:1px solid transparent!important;border-radius:8px!important;box-shadow:none!important;text-shadow:none!important;font-weight:650!important}
+html body.coopex-liquid.prism.luminous .topo #mainNavigation>a.active{background:#e1edfa!important;color:#0755b8!important}
+html body.coopex-liquid.prism.luminous .topo #mainNavigation>a.customer-access{background:#0755c9!important;color:#fff!important;border:1px solid #0755c9!important;border-radius:9px!important;box-shadow:0 3px 8px #0755c91a!important}
+html body.coopex-liquid.prism.luminous .topo #mainNavigation>a:hover{background:#e5effb!important;color:#0755b8!important;filter:none!important}
+html body.coopex-liquid.prism.luminous .topo #mainNavigation>a.customer-access:hover{background:#0648ab!important;color:#fff!important}
+html body.coopex-liquid.prism.luminous.menu-open .topo #mainNavigation{background:#f7fbff!important;border:1px solid #cbdbea!important;box-shadow:0 8px 24px #14345e20!important;border-radius:12px!important}
+html body.coopex-liquid.prism.luminous #inicio .hero-banner{border:1px solid #d3e2f1!important;box-shadow:0 4px 14px #163d7014!important;border-radius:16px!important}
+html body.coopex-liquid.prism.luminous #inicio .hero-prism-ribbon{opacity:.63!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous #inicio .hero-copy h1{text-shadow:none!important;font-weight:750!important}
+html body.coopex-liquid.prism.luminous #inicio .actions .btn{border-radius:9px!important;box-shadow:none!important;text-shadow:none!important}
+html body.coopex-liquid.prism.luminous #inicio .actions .btn.primary{background:#0755c9!important;color:#fff!important;border-color:#0755c9!important}
+html body.coopex-liquid.prism.luminous #inicio .actions .btn.secondary{background:#f7fbff!important;color:#14345e!important;border-color:#c2d5eb!important}
+html body.coopex-liquid.prism.luminous #inicio .selo-utilidade-box{border-radius:10px!important;box-shadow:none!important;border:1px solid #c6d9ed!important;background:#f5f9ffb8!important}
+html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle :is(.cxg-score,.cxg-review){background:linear-gradient(150deg,#fff,#f2f7fd)!important;border:1px solid #d1e0ef!important;border-radius:13px!important;box-shadow:0 2px 8px #17365d0a!important}
+html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-person-info strong{font-weight:650!important}
+html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-comment{font-weight:400!important}
+html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-google-link{background:#eaf2fc!important;border:1px solid #dbe6f3!important;border-radius:8px!important}
+html body.coopex-liquid.prism.luminous #inicio .home-partners{background:#fff!important;border:1px solid #d1e0ef!important;border-radius:13px!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous #inicio .home-partner{background:#f7faff!important;border:1px solid #e2eaf4!important;border-radius:8px!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous #inicio :is(.loop-arrow,.see-partners){background:#eaf2fc!important;color:#0755b8!important;border:1px solid #d1e0ef!important;box-shadow:none!important}
 </style></body>''', 1)
-TEMPLATES['index.html'] = _premium_html
