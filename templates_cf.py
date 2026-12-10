@@ -3452,8 +3452,8 @@ TEMPLATES['index.html'] = _site_re.sub(r'(<a\b[^>]*class="somos-wrap"[^>]*>\s*)<
 TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-vector-rig">
 html body.coopex-liquid.prism.luminous .topo{overflow:visible!important;z-index:45!important}
 html body.coopex-liquid.prism.luminous .topo .container.nav{position:relative!important;overflow:visible!important}
-html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{--cm-size:112px;position:absolute!important;left:var(--cm-x,180px)!important;top:auto!important;bottom:calc(var(--cm-size)*-.27)!important;width:var(--cm-size)!important;height:calc(var(--cm-size)*230/220)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;flex:none!important;transform:none!important;overflow:visible!important;background:none!important;z-index:40!important}
-.coop-vector-mascot{display:block;width:100%;height:100%;overflow:visible}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{--cm-size:112px;position:absolute!important;left:var(--cm-x,180px)!important;top:auto!important;bottom:calc(var(--cm-size)*-.27)!important;width:var(--cm-size)!important;height:calc(var(--cm-size)*1.0454545)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;flex:none!important;transform:none!important;overflow:visible!important;background:none!important;z-index:40!important}
+.coop-vector-mascot{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;flex:none!important;overflow:visible!important}
 .cm-leg{transform-box:view-box;animation:cmSwing 1.5s ease-in-out infinite alternate}
 .cm-leg-a{transform-origin:94px 163px}
 .cm-leg-b{transform-origin:137px 163px;animation-delay:-1.5s}
@@ -3468,7 +3468,7 @@ html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{--cm-si
 @media(prefers-reduced-motion:reduce){.cm-leg,.cm-arm,.cm-wink,.topo .coopex-brand-official.cm-pulse{animation:none!important}}
 </style><script>
 (()=>{const nav=document.querySelector('.topo .container.nav'),logo=nav?.querySelector('.coopex-brand-official'),mascot=nav?.querySelector('.coop-vector-mascot');if(!logo||!mascot)return;
-function align(){const n=nav.getBoundingClientRect(),l=logo.getBoundingClientRect();nav.style.setProperty('--cm-x',Math.round(l.right-n.left+10)+'px')}
-align();window.addEventListener('resize',align,{passive:true});window.addEventListener('load',align,{once:true});logo.classList.add('cm-pulse');
+function align(){const n=nav.getBoundingClientRect(),l=logo.getBoundingClientRect(),wrap=mascot.closest('a.somos-wrap');if(!wrap||!l.width)return;const size=Math.min(innerWidth<=680?84:112,Math.max(innerWidth<=680?60:76,l.width*.76));wrap.style.setProperty('--cm-size',size+'px');nav.style.setProperty('--cm-x',Math.round(l.right-n.left+10)+'px')}
+align();window.addEventListener('resize',align,{passive:true});window.addEventListener('load',align,{once:true});if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(align);observer.observe(nav);observer.observe(logo)}logo.classList.add('cm-pulse');
 })();
 </script></body>''',1)
