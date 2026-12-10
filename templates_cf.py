@@ -3338,3 +3338,36 @@ html body.coopex-liquid.prism.luminous #inicio .home-partners{background:#fff!im
 html body.coopex-liquid.prism.luminous #inicio .home-partner{background:#f7faff!important;border:1px solid #e2eaf4!important;border-radius:8px!important;box-shadow:none!important}
 html body.coopex-liquid.prism.luminous #inicio :is(.loop-arrow,.see-partners){background:#eaf2fc!important;color:#0755b8!important;border:1px solid #d1e0ef!important;box-shadow:none!important}
 </style></body>''', 1)
+
+
+# Compact desktop finish; keep the institutional mark clickable without a button.
+TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-compact-finish">
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important;cursor:pointer!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap::before,html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap::after{display:none!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap img{filter:none!important;object-fit:contain!important;max-height:42px!important;image-rendering:auto!important;mix-blend-mode:normal!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap:hover{opacity:.85!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap:focus-visible{outline:2px solid #0755c9!important;outline-offset:4px}
+@media(min-width:1050px) and (min-height:650px){
+html body.coopex-liquid.prism.luminous:has(#inicio.active):not(.customer-embedded) .topo .container.nav{padding:2px 0!important;min-height:50px!important}
+html body.coopex-liquid.prism.luminous:has(#inicio.active):not(.customer-embedded) .topo .container.nav .brand img.coopex-brand-official{max-height:44px!important}
+html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-layout{--cxg-row:116px;--cxg-gap:8px}
+html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-review{padding:7px 12px!important;gap:2px!important}
+html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-avatar{width:34px;height:34px;flex-basis:34px}
+html body.coopex-liquid.prism.luminous #inicio #avaliacoesGoogle .cxg-score-number{font-size:clamp(40px,3.6vw,60px)!important}
+html body.coopex-liquid.prism.luminous #inicio .home-partners{padding:4px 12px!important}
+html body.coopex-liquid.prism.luminous #inicio .home-partner-track{padding-block:2px!important}
+html body.coopex-liquid.prism.luminous:has(#inicio.active):not(.customer-embedded) footer.footer-royal.footer-reference .footer-royal-grid{min-height:36px!important;padding:7px clamp(16px,3vw,48px)!important}
+}
+</style>
+<script>
+/* The supplied transparent reversed mark uses white lettering. Retain the original
+   resolution and change only near-neutral light lettering to navy on the light header. */
+(()=>{const im=document.querySelector('.topo a.somos-wrap img');if(!im)return;
+function positive(){if(!im.naturalWidth||im.dataset.positive)return;im.dataset.positive='1';try{
+const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),a=d.data;
+for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2];if(a[i+3]&&Math.min(r,g,b)>140&&Math.max(r,g,b)-Math.min(r,g,b)<38){a[i]=18;a[i+1]=54;a[i+2]=95;}}
+x.putImageData(d,0,0);im.src=c.toDataURL('image/png');
+}catch(e){delete im.dataset.positive}}
+if(im.complete)positive();else im.addEventListener('load',positive,{once:true});
+})();
+</script></body>''', 1)
