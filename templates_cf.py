@@ -3294,3 +3294,49 @@ _review_showcase = r'''<section id="avaliacoesGoogle" class="home-reviews coopex
 TEMPLATES['index.html'], _review_count = _review_re.subn(r'<section\b[^>]*\bid="avaliacoesGoogle"[^>]*>.*?</section>', lambda _: _review_showcase, TEMPLATES['index.html'], count=1, flags=_review_re.S)
 if _review_count != 1:
     raise RuntimeError('Seção de avaliações não encontrada')
+
+
+# Corporate public website styling; preserve all application and review logic.
+TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-corporate-20261210">
+html body.coopex-liquid.prism.luminous{background:#f5f8fc!important;color:#102747!important;font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important;height:auto!important;overflow-y:auto!important;--site-gutter:clamp(16px,3vw,56px)}
+html body.coopex-liquid.prism.luminous::before,html body.coopex-liquid.prism.luminous::after{display:none!important}
+html body.coopex-liquid.prism.luminous .topo{background:rgba(255,255,255,.96)!important;box-shadow:0 1px 0 #dbe4ef!important;padding:10px 0!important;backdrop-filter:blur(12px)}
+html body.coopex-liquid.prism.luminous .topo .container.nav{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:64px!important;gap:12px!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav .brand,html body.coopex-liquid.prism.luminous .topo .somos-wrap{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav .brand img.coopex-brand-official{filter:none!important}
+html body.coopex-liquid.prism.luminous .topo .links .tab-link{background:transparent!important;color:#17365d!important;border:0!important;border-radius:8px!important;box-shadow:none!important;font-weight:600!important;filter:none!important;padding:10px 8px!important}
+html body.coopex-liquid.prism.luminous .topo .links .tab-link.active{background:#e9f1fc!important;color:#0755be!important}
+html body.coopex-liquid.prism.luminous .topo .links .tab-link:is([data-page="cliente"],[href*="cliente"]){background:#0755c9!important;color:white!important}
+html body.coopex-liquid.prism.luminous .topo .links .tab-link:focus-visible{outline:2px solid #0755c9!important}
+html body.coopex-liquid.prism.luminous.menu-open .topo .links{background:#fff!important;border:1px solid #dbe4ef!important;box-shadow:0 12px 30px #10274720!important}
+html body.coopex-liquid.prism.luminous .menu-btn{background:#e9f1fc!important;color:#12365e!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous main>#inicio.active{grid-template-rows:auto auto auto!important;gap:22px!important;padding:20px 0 28px!important;flex:1 0 auto!important}
+html body.coopex-liquid.prism.luminous #inicio .hero-banner{background:#eaf1fa!important;border:1px solid #dbe4ef!important;border-radius:20px!important;box-shadow:0 8px 28px #17365d0b!important;height:auto!important;min-height:400px!important}
+html body.coopex-liquid.prism.luminous #inicio .hero-bg{clip-path:none!important;left:auto!important;right:0!important;width:61%!important;object-position:center!important}
+html body.coopex-liquid.prism.luminous #inicio .hero-shade{background:linear-gradient(90deg,#eaf1fa 0%,#eaf1fa 39%,#eaf1fa00 59%)!important}
+html body.coopex-liquid.prism.luminous .hero-prism-ribbon{display:none!important}
+html body.coopex-liquid.prism.luminous #inicio .hero-copy{width:47%!important;padding:clamp(24px,3vw,54px)!important;gap:9px!important}
+html body.coopex-liquid.prism.luminous #inicio .hero-copy h1{font-size:clamp(30px,2.8vw,49px)!important;line-height:1.1!important;letter-spacing:-.035em!important;font-weight:750!important;color:#102747!important;text-shadow:none!important;margin:8px 0!important}
+html body.coopex-liquid.prism.luminous #inicio .hero-copy>p{font-size:16px!important;line-height:1.55!important;color:#405771!important;font-weight:400!important}
+html body.coopex-liquid.prism.luminous #inicio .hero-copy .tag{background:transparent!important;border:0!important;box-shadow:none!important;color:#0755be!important;font-weight:650!important;padding:0!important}
+html body.coopex-liquid.prism.luminous #inicio .actions .btn{min-height:44px!important;font-size:14px!important;border-radius:9px!important;box-shadow:none!important;text-shadow:none!important;background:#fff!important;border:1px solid #c8d8eb!important;color:#12365e!important}
+html body.coopex-liquid.prism.luminous #inicio .actions .btn.primary{background:#0755c9!important;color:white!important;border-color:#0755c9!important}
+html body.coopex-liquid.prism.luminous #inicio .selo-utilidade-box{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 0 0!important}
+html body.coopex-liquid.prism.luminous #inicio .selo-utilidade-box p{font-weight:400!important;color:#405771!important}
+html body.coopex-liquid.prism.luminous #avaliacoesGoogle :is(.cxg-score,.cxg-review){background:#fff!important;border:1px solid #dce5ef!important;border-radius:14px!important;box-shadow:0 3px 12px #17365d08!important}
+html body.coopex-liquid.prism.luminous #avaliacoesGoogle .cxg-layout{--cxg-row:138px;--cxg-gap:12px}
+html body.coopex-liquid.prism.luminous #avaliacoesGoogle .cxg-review{padding:12px 15px!important;gap:4px!important}
+html body.coopex-liquid.prism.luminous #avaliacoesGoogle .cxg-person-info strong{font-size:15px!important;font-weight:650!important}
+html body.coopex-liquid.prism.luminous #avaliacoesGoogle .cxg-comment{font-size:14px!important;font-weight:400!important;line-height:1.3!important;max-height:2.6em!important;color:#344a64!important}
+html body.coopex-liquid.prism.luminous #avaliacoesGoogle .cxg-google-link{background:#edf4ff!important;border:0!important;border-radius:8px!important}
+html body.coopex-liquid.prism.luminous #inicio .home-partners{background:#fff!important;border:1px solid #dce5ef!important;border-radius:16px!important;box-shadow:none!important;padding:18px 20px!important}
+html body.coopex-liquid.prism.luminous #inicio .home-partner{background:#fff!important;border:0!important;border-radius:8px!important;box-shadow:none!important;min-height:94px!important}
+html body.coopex-liquid.prism.luminous #inicio .home-partner img{height:56px!important}
+html body.coopex-liquid.prism.luminous #inicio .home-partner span{font-size:11px!important;font-weight:500!important}
+html body.coopex-liquid.prism.luminous #inicio .loop-arrow,html body.coopex-liquid.prism.luminous #inicio .see-partners{background:#edf4ff!important;color:#0755be!important;border:1px solid #dce5ef!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous footer.footer-royal .footer-royal-grid{background:#102747!important;color:white!important;border:0!important;border-radius:10px!important;box-shadow:none!important;padding:16px 20px!important}
+html body.coopex-liquid.prism.luminous footer.footer-reference .footer-royal-grid :is(.footer-reference-brand,.footer-reference-policy,.footer-reference-copy),html body.coopex-liquid.prism.luminous footer.footer-royal :is(.footer-copy,.footer-policy){color:#fff!important}
+html body.coopex-liquid.prism.luminous footer.footer-reference .footer-reference-policy svg{stroke:#fff!important}
+@media(max-width:1049px){html body.coopex-liquid.prism.luminous #inicio .hero-copy{width:60%!important}html body.coopex-liquid.prism.luminous #inicio .hero-shade{background:linear-gradient(90deg,#eaf1fa 0%,#eaf1fa 48%,#eaf1fa00 85%)!important}}
+@media(max-width:680px){html body.coopex-liquid.prism.luminous #inicio .hero-banner{display:flex!important;flex-direction:column!important;min-height:0!important}html body.coopex-liquid.prism.luminous #inicio .hero-bg{position:relative!important;inset:auto!important;width:100%!important;height:220px!important;object-fit:cover!important}html body.coopex-liquid.prism.luminous #inicio .hero-shade{display:none!important}html body.coopex-liquid.prism.luminous #inicio .hero-copy{width:100%!important;padding:24px!important}html body.coopex-liquid.prism.luminous #inicio .hero-copy h1{font-size:32px!important}html body.coopex-liquid.prism.luminous #inicio .hero-copy>p{font-size:15px!important}}
+</style></body>''', 1)
