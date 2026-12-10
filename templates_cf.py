@@ -3449,3 +3449,17 @@ const old=logos.querySelector('.footer-logo-somos');
 const mascot=document.createElement('span');mascot.className='footer-mascot';const img=document.createElement('img');img.alt='Mascote Somos Coop';img.decoding='async';img.onload=()=>{if(old)old.style.display='none'};img.onerror=()=>mascot.remove();mascot.appendChild(img);logos.appendChild(mascot);img.src="{{ url_for('static', filename='img/somos-coop-mascote.webp') }}";
 })();
 </script></body>''', 1)
+
+
+# Use the actual production footer markup (the legacy footer-logos is absent).
+TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-mascot-reference-fix">
+html body.coopex-liquid.prism.luminous footer.footer-reference{overflow:visible!important;position:relative!important;z-index:15!important}
+html body.coopex-liquid.prism.luminous footer.footer-reference .footer-reference-brand{position:relative!important;overflow:visible!important}
+html body.coopex-liquid.prism.luminous footer.footer-reference .footer-mascot{left:clamp(145px,17vw,245px)!important;top:50%!important;transform:translateY(-76%)!important;width:88px!important;z-index:30!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap img{filter:brightness(.48) saturate(2)!important}
+@media(max-width:680px){html body.coopex-liquid.prism.luminous footer.footer-reference .footer-mascot{left:auto!important;right:-48px!important;width:48px!important}}
+</style><script>
+(()=>{const brand=document.querySelector('footer.footer-reference .footer-reference-brand');if(!brand||brand.querySelector('.footer-mascot'))return;
+const mascot=document.createElement('span');mascot.className='footer-mascot';const img=document.createElement('img');img.alt='Mascote Somos Coop';img.decoding='async';mascot.appendChild(img);brand.appendChild(mascot);img.src="{{ url_for('static', filename='img/somos-coop-mascote.webp') }}";img.onerror=()=>{if(!img.dataset.fallback){img.dataset.fallback='1';img.src="{{ url_for('static', filename='img/somos-coop-mascote.gif') }}";}};
+})();
+</script></body>''', 1)
