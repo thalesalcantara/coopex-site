@@ -3437,12 +3437,20 @@ html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap img.som
 </style></body>''', 1)
 
 
-# Keep the mascot beside the actual COOPEX logo without changing the navigation grid.
-TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-mascot-spacing-motion">
-html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap img.somos-mascote-animado{left:50%!important;top:50%!important;transform:translate(calc(-50% + var(--mascot-shift,0px)),-46%)!important;will-change:transform}
+
+# Seat the mascot at the lower edge of the header and align with the actual brand.
+TEMPLATES['index.html'] = TEMPLATES['index.html'].replace('</body>', r'''<style id="coopex-mascot-seat-v2">
+html body.coopex-liquid.prism.luminous .topo{overflow:visible!important;z-index:45!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav{position:relative!important;overflow:visible!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{position:absolute!important;left:var(--mascot-seat-x,180px)!important;top:auto!important;bottom:-24px!important;width:104px!important;height:104px!important;min-width:0!important;transform:none!important;z-index:40!important}
+html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap img.somos-mascote-animado{position:static!important;width:100%!important;height:100%!important;transform:none!important;max-width:none!important;max-height:none!important;object-fit:contain!important}
+@keyframes coopexMascotBrandGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.24) drop-shadow(0 0 5px #80bcff)}}
+.topo .coopex-brand-official.mascot-glow{animation:coopexMascotBrandGlow 650ms ease-in-out 2!important}
+@media(max-width:680px){html body.coopex-liquid.prism.luminous .topo .container.nav a.somos-wrap{width:66px!important;height:66px!important;bottom:-13px!important}}
+@media(prefers-reduced-motion:reduce){.topo .coopex-brand-official.mascot-glow{animation:none!important}}
 </style><script>
-(()=>{const nav=document.querySelector('.topo .container.nav'),wrap=nav?.querySelector('a.somos-wrap'),img=wrap?.querySelector('.somos-mascote-animado');if(!img)return;
-function align(){const logo=[...nav.querySelectorAll('img')].find(x=>x!==img&&/coopex/i.test((x.alt||'')+' '+(x.getAttribute('src')||''))&&!x.closest('.somos-wrap'));if(!logo)return;const l=logo.getBoundingClientRect(),w=wrap.getBoundingClientRect();const target=l.right+(innerWidth<=680?6:10)+img.getBoundingClientRect().width/2;const delta=target-(w.left+w.width/2);img.style.setProperty('--mascot-shift',Math.min(0,Math.max(-180,delta))+'px')}
+(()=>{const nav=document.querySelector('.topo .container.nav'),mascot=nav?.querySelector('a.somos-wrap'),logo=nav?.querySelector('.coopex-brand-official');if(!mascot||!logo)return;
+function align(){const n=nav.getBoundingClientRect(),l=logo.getBoundingClientRect();nav.style.setProperty('--mascot-seat-x',Math.round(Math.max(0,l.right-n.left-8))+'px')}
 align();window.addEventListener('load',align,{once:true});window.addEventListener('resize',align,{passive:true});if(document.fonts)document.fonts.ready.then(align);
 })();
 </script></body>''', 1)
