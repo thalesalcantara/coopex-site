@@ -1818,7 +1818,20 @@ html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliaco
 html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-score{box-shadow:none!important;border-radius:12px!important}
 html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners .partners-heading h2{letter-spacing:-.025em!important}
 html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) :is(.card,.stat-card,.work-info,.bau-ad-card,.info-grid-site article,.anuncio-info-grid article,.cx-contact-tile,.cx-services-bottom article){box-shadow:none!important;border-color:#E3E8EF!important;border-radius:12px!important}
+
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a.customer-access{font-weight:700!important;padding-inline:18px!important;border-radius:9px!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-google-link{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) h2{letter-spacing:-.035em!important;line-height:1.18!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) p{line-height:1.6!important}
 </style>
+<script id="cx-editorial-icons-20261211">
+(()=>{const run=()=>{if(!document.body.classList.contains('coopex-liquid')||document.body.classList.contains('customer-embedded'))return;
+const paths={'🏛️':'M3 10h18L12 3 3 10ZM5 10v8m5-8v8m4-8v8m5-8v8M3 21h18','🛵':'M5 17a3 3 0 1 0 0 .1M19 17a3 3 0 1 0 0 .1M5 17h9l3-9h3M14 8h3M7 12h5l2 5','⭐':'m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z','📍':'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'};
+for(const root of document.querySelectorAll('#sobre,#contato')){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);for(const n of nodes){const t=n.nodeValue.trim();if(!paths[t]||!n.parentElement||n.parentElement.closest('script,style,textarea,input'))continue;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'24',height:'24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[t]);svg.append(path);n.replaceWith(svg);}}
+const old='Todos os canais ficam organizados para o cliente entrar em contato rapidamente.';for(const p of document.querySelectorAll('#contato p'))if(p.textContent.trim()===old)p.textContent='Escolha o canal de atendimento de sua preferência.';
+};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();})();
+</script>
+
 </body>''', 1)
 TEMPLATES["index.html"] = _cx_layout_html
 
