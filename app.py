@@ -3105,3 +3105,65 @@ def google_reviews_moderate(review_id):
         return jsonify({'ok': False, 'error': 'A ordem precisa ser um número.'}), 400
     _db_run('UPDATE review SET ativo=?, ordem=? WHERE id=?', active, order, review_id)
     return jsonify({'ok': True})
+
+
+# Institutional photographs: independent authenticated settings.
+_INSTITUTIONAL_PHOTOS = {
+    'imagem_destaque': 'Página inicial',
+    'imagem_equipe': 'Sobre a COOPEX — equipe',
+    'imagem_servicos': 'Serviços — entrega',
+    'imagem_sede': 'Nossa sede',
+}
+for _photo_key in _INSTITUTIONAL_PHOTOS:
+    DEFAULTS.setdefault(_photo_key, '')
+    DEFAULTS.setdefault(_photo_key + '_pos', 'center')
+
+@app.route('/admin-coopex/imagens', methods=['GET', 'POST'])
+@app.route('/admin-site/imagens', methods=['GET', 'POST'])
+def admin_institutional_photos():
+    if not login_required():
+        return redirect(url_for('admin_login'))
+    if request.method == 'POST':
+        token = request.form.get('csrf', '')
+        expected = session.get('institutional_photo_csrf', '')
+        if not expected or not hmac.compare_digest(token, expected):
+            abort(403)
+        campo = request.form.get('campo', '')
+        if campo not in _INSTITUTIONAL_PHOTOS:
+            abort(400)
+        pos = request.form.get('pos', 'center')
+        if pos not in ('center', 'top', 'bottom', 'left', 'right'):
+            abort(400)
+        if request.form.get('acao') == 'remover':
+            set_config(campo, '')
+        else:
+            arquivo = request.files.get('foto')
+            if arquivo and arquivo.filename:
+                valor = salvar_upload(arquivo, 'institucional_' + campo, {'jpg','jpeg','png','webp'})
+                if not valor:
+                    flash('Imagem inválida ou maior que 5 MB. A anterior foi preservada.', 'erro')
+                    return redirect(url_for('admin_institutional_photos'))
+                set_config(campo, valor)
+                if get_config(campo) != valor:
+                    abort(500)
+            set_config(campo + '_pos', pos)
+        flash('Imagem atualizada.', 'sucesso')
+        return redirect(url_for('admin_institutional_photos'))
+    token = session.get('institutional_photo_csrf') or secrets.token_urlsafe(32)
+    session['institutional_photo_csrf'] = token
+    return render_cf('institutional_photos.html', photos=_INSTITUTIONAL_PHOTOS, csrf=token)
+
+TEMPLATES['institutional_photos.html'] = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Imagens institucionais | COOPEX</title><style>
+*{box-sizing:border-box}body{font:16px system-ui;background:#eef4fa;color:#153a67;margin:0}main{max-width:1000px;margin:auto;padding:24px}a{color:#005acd}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}form{background:white;border:1px solid #dce9f5;border-radius:14px;padding:18px;display:grid;gap:12px}img{width:100%;height:180px;object-fit:cover;border-radius:8px}button,select,input{font:inherit;max-width:100%;padding:9px}button{background:#005acd;color:white;border:0;border-radius:8px;cursor:pointer}button.remove{background:white;color:#a32424;border:1px solid #a32424}small{color:#53657b}</style></head><body><main><a href="{{ url_for('admin_dashboard') }}">Voltar ao Admin</a><h1>Imagens institucionais</h1><p>Fotos reais em JPG, PNG ou WebP, até 5 MB por imagem.</p>{% for category,message in get_flashed_messages(with_categories=true) %}<p role="status">{{ message }}</p>{% endfor %}<section>{% for key,label in photos.items() %}<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="campo" value="{{ key }}"><strong>{{ label }}</strong>{% if cfg[key] %}<img src="{{ arquivo_url(cfg[key]) }}" alt="{{ label }}" style="object-position:{{ cfg[key+'_pos'] }}">{% else %}<small>Nenhuma imagem cadastrada.</small>{% endif %}<input aria-label="Selecionar imagem" type="file" name="foto" accept="image/jpeg,image/png,image/webp"><label>Enquadramento <select name="pos">{% for value,title in [('center','Centro'),('top','Superior'),('bottom','Inferior'),('left','Esquerda'),('right','Direita')] %}<option value="{{ value }}" {% if cfg[key+'_pos']==value %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label><button name="acao" value="salvar">Salvar imagem</button>{% if cfg[key] %}<button class="remove" name="acao" value="remover" onclick="return confirm('Remover esta imagem?')">Remover imagem</button>{% endif %}</form>{% endfor %}</section></main></body></html>"""
+
+_admin_photo_html = TEMPLATES['admin_dashboard.html']
+_admin_photo_link = """<a href="{{ url_for('admin_institutional_photos') }}" style="display:inline-block;margin:12px;padding:12px 18px;background:#005acd;color:white;border-radius:8px;text-decoration:none;font-weight:600">Imagens institucionais</a>"""
+TEMPLATES['admin_dashboard.html'] = _admin_photo_html.replace('</main>', _admin_photo_link + '</main>', 1)
+_public_photo_html = TEMPLATES['index.html']
+for _section, _key, _alt in [('sobre','imagem_equipe','Equipe COOPEX'),('servicos','imagem_servicos','Entrega COOPEX'),('contato','imagem_sede','Sede COOPEX')]:
+    import re as _photo_re
+    _pattern = r'(<section\b[^>]*\bid=["\']' + _section + r'["\'][^>]*>.*?)(</section>)'
+    _figure = ('{% if cfg.' + _key + ' %}<figure style="max-width:1100px;margin:20px auto;padding:0 16px"><img loading="lazy" decoding="async" alt="' + _alt + '" src="{{ arquivo_url(cfg.' + _key + ') }}" style="display:block;width:100%;max-height:340px;object-fit:cover;border-radius:12px;object-position:{{ cfg.' + _key + '_pos }}"></figure>{% endif %}')
+    _public_photo_html = _photo_re.sub(lambda m: m.group(1) + _figure + m.group(2), _public_photo_html, count=1, flags=_photo_re.S)
+_public_photo_html = _public_photo_html.replace('</head>', '<style>{% if cfg.imagem_destaque_pos != "center" %}html body #inicio .hero-bg{object-position:{{ cfg.imagem_destaque_pos }} !important}{% endif %}</style></head>', 1)
+TEMPLATES['index.html'] = _public_photo_html
