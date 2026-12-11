@@ -1734,6 +1734,33 @@ _cx_layout_html = _seo_re.sub(r'<meta name="description" content="[^"]*">', '<me
 _cx_layout_html = _seo_re.sub(r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="{{ seo_title }}">', _cx_layout_html, count=1)
 _cx_layout_html = _seo_re.sub(r'<meta property="og:description" content="[^"]*">', '<meta property="og:description" content="{{ seo_description }}">', _cx_layout_html, count=1)
 _cx_layout_html = _cx_layout_html.replace('</head>', '<meta property="og:url" content="https://www.coopexentregas.com.br{{ canonical_path }}"><script type="application/ld+json">{{ seo_webpage|tojson }}</script><script id="coopex-page-meta" type="application/json">{{ seo_pages|tojson }}</script></head>',1)
+_cx_layout_html = _cx_layout_html.replace("</body>", r'''
+<style id="coopex-premium-light-20261211">
+html body.coopex-liquid.prism.luminous:not(.customer-embedded){
+ --glass:#fff;--edge:0 3px 12px #182b4010;--azul:#005ACD;--azul-royal:#005ACD;--azul-escuro:#173D70;--texto:#45566C;--borda:#E3E8EF;background:#F8F9FB!important;color:#45566C!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo{background:#FFFFFF!important;box-shadow:0 1px 0 #E3E8EF!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a.active{background:#DFEAF6!important;color:#173D70!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a.customer-access,
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .actions .btn.primary{background:#005ACD!important;color:#fff!important;border-color:#005ACD!important;box-shadow:0 3px 9px #005ACD26!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a.customer-access:hover,
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .actions .btn.primary:hover{background:#0049A8!important;color:#fff!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-banner{background:#DFEAF6!important;border-color:#E3E8EF!important;box-shadow:0 4px 16px #182b4010!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-prism-ribbon{opacity:.30!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy h1{color:#173D70!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy p{color:#45566C!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .actions .btn.secondary{background:#fff!important;color:#173D70!important;border-color:#E3E8EF!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .selo-utilidade-box{background:#fffffff0!important;border-color:#E3E8EF!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle :is(.cxg-score,.cxg-review),
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners,
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners .home-partner{background:#fff!important;border-color:#E3E8EF!important;box-shadow:0 2px 8px #182b4009!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-comment{color:#45566C!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-google-link,
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio :is(.loop-arrow,.see-partners){background:#DFEAF6!important;color:#173D70!important;border-color:#E3E8EF!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) :is(.card,.stat-card,.work-info,.work-form,.bau-ad-card,.info-grid-site article,.anuncio-info-grid article,.anuncio-cta,.contato-card,.mapa-card,.cx-contact-tile,.cx-services-bottom article){background:#fff!important;border-color:#E3E8EF!important;box-shadow:0 3px 12px #182b4010!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) :is(h2,h3){color:#173D70!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) footer.footer-royal.footer-reference{background:#24558C!important}
+</style>
+</body>''', 1)
 TEMPLATES["index.html"] = _cx_layout_html
 
 # As páginas individuais permanecem acessíveis pelas rotas e pelo sitemap.
