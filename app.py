@@ -1759,6 +1759,18 @@ html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio :is(.loop
 html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) :is(.card,.stat-card,.work-info,.work-form,.bau-ad-card,.info-grid-site article,.anuncio-info-grid article,.anuncio-cta,.contato-card,.mapa-card,.cx-contact-tile,.cx-services-bottom article){background:#fff!important;border-color:#E3E8EF!important;box-shadow:0 3px 12px #182b4010!important}
 html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) :is(h2,h3){color:#173D70!important}
 html body.coopex-liquid.prism.luminous:not(.customer-embedded) footer.footer-royal.footer-reference{background:#24558C!important}
+
+/* Premium palette: 60 porcelain / 30 mineral / 7 sapphire / 3 honey, visual guideline. */
+html body.coopex-liquid.prism.luminous:not(.customer-embedded){--cx-honey:#E5B84B;--cx-honey-ink:#805B12}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle :is(.cxg-score-stars,.cxg-stars){color:#D5DCE5!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle :is(.cxg-score-stars,.cxg-stars)>span:last-child{color:var(--cx-honey)!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-dialog-stars{color:var(--cx-honey-ink)!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-dialog{background:#fff!important;border-color:#E3E8EF!important;color:#173D70!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .selo-utilidade-box{border-inline-start:3px solid var(--cx-honey)!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners .partners-heading h2{color:#173D70!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy h1{border-inline-start:0!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a:not(.customer-access):hover{background:#DFEAF6!important;color:#173D70!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) :is(a,button):focus-visible{outline:2px solid #005ACD!important;outline-offset:3px}
 </style>
 </body>''', 1)
 TEMPLATES["index.html"] = _cx_layout_html
