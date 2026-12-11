@@ -3164,6 +3164,6 @@ for _section, _key, _alt in [('sobre','imagem_equipe','Equipe COOPEX'),('servico
     import re as _photo_re
     _pattern = r'(<section\b[^>]*\bid=["\']' + _section + r'["\'][^>]*>.*?)(</section>)'
     _figure = ('{% if cfg.' + _key + ' %}<figure style="max-width:1100px;margin:20px auto;padding:0 16px"><img loading="lazy" decoding="async" alt="' + _alt + '" src="{{ arquivo_url(cfg.' + _key + ') }}" style="display:block;width:100%;max-height:340px;object-fit:cover;border-radius:12px;object-position:{{ cfg.' + _key + '_pos }}"></figure>{% endif %}')
-    _public_photo_html = _photo_re.sub(lambda m: m.group(1) + _figure + m.group(2), _public_photo_html, count=1, flags=_photo_re.S)
+    _public_photo_html = _photo_re.sub(_pattern, lambda m: m.group(1) + _figure + m.group(2), _public_photo_html, count=1, flags=_photo_re.S)
 _public_photo_html = _public_photo_html.replace('</head>', '<style>{% if cfg.imagem_destaque_pos != "center" %}html body #inicio .hero-bg{object-position:{{ cfg.imagem_destaque_pos }} !important}{% endif %}</style></head>', 1)
 TEMPLATES['index.html'] = _public_photo_html
