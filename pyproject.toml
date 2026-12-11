@@ -22,7 +22,10 @@ dev = [
 [tool.setuptools]
 py-modules = [
     "app",
-    "templates_cf"
+    "templates_cf",
+    "card_premium",
+    "institucional",
+    "identidade"
 ]
 
 [tool.setuptools.exclude-package-data]

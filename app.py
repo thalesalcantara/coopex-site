@@ -73,13 +73,12 @@ for _seo_name, _seo_html in list(TEMPLATES.items()):
         _seo_html = _seo_html.replace('</head>', '<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"COOPEX Entregas","alternateName":"COOPEX","url":"https://www.coopexentregas.com.br/"}</script><meta property="og:site_name" content="COOPEX Entregas"></head>',1)
     TEMPLATES[_seo_name] = _seo_html
 
-# O menu institucional já está em português; preservar os rótulos contra tradução automática.
-_public_nav_html = TEMPLATES["index.html"]
-_public_nav_html = _public_nav_html.replace('<html lang="pt-BR">','<html lang="pt-BR" translate="no">',1)
-_public_nav_html = _public_nav_html.replace('</head>','<meta name="google" content="notranslate"></head>',1)
-_public_nav_html = _public_nav_html.replace('<nav class="links" id="mainNavigation"','<nav class="links notranslate" translate="no" id="mainNavigation"',1)
-_public_nav_html = _public_nav_html.replace('<span>Início</span>','<span class="notranslate" translate="no">Início</span>',1)
-TEMPLATES["index.html"] = _public_nav_html
+from institucional import INDEX, CLIENT_HEADER, privacy_page, count_members
+from identidade import CSS, SCRIPT, VERSION
+
+TEMPLATES["index.html"] = INDEX
+TEMPLATES["politica_privacidade.html"] = privacy_page(TEMPLATES["politica_privacidade.html"])
+app.jinja_env.globals.update(design_version=VERSION, count_members=count_members)
 app.jinja_loader = DictLoader(TEMPLATES)
 app.config['SECRET_KEY'] = None
 
@@ -1542,6 +1541,22 @@ def inject_global():
 
 @app.route('/static/<path:filename>', endpoint='static')
 def static_asset(filename):
+    if filename in ('institucional.css', 'institucional.js'):
+        data, mime = (CSS, 'text/css') if filename.endswith('.css') else (SCRIPT, 'application/javascript')
+        cache = 'public, max-age=31536000, immutable' if request.args.get('v') == VERSION else 'no-cache'
+        return Response(data, mimetype=mime, headers={'Cache-Control': cache})
+    if filename in ('img/coopex-logo-320.png', 'img/somos-coop-3d.png', 'selo.png', 'fonts/jakarta-latin.woff2'):
+        # Converte o ArrayBuffer do binding de arquivos estáticos em bytes para Flask.
+        try:
+            from js import Uint8Array
+            asset = run_sync(_env().ASSETS.fetch('https://assets.local/' + filename))
+            if asset.status == 200:
+                data = Uint8Array.new(run_sync(asset.arrayBuffer())).to_bytes()
+                mime = 'font/woff2' if filename.endswith('.woff2') else 'image/png'
+                return Response(data, mimetype=mime, headers={'Cache-Control':'public, max-age=86400'})
+        except Exception:
+            pass
+        return redirect('https://raw.githubusercontent.com/thalesalcantara/coopex-site/main/static/' + filename, code=302)
     if filename == 'img/coopex-oficial-v2.webp':
         import base64
         return Response(base64.b64decode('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'), mimetype='image/webp', headers={'Cache-Control': 'no-cache, must-revalidate'})
@@ -1550,7 +1565,6 @@ def static_asset(filename):
     # O binding ASSETS nem sempre as serviu apos a migracao.
     if filename in (
         'img/coopex-logo-nova.png',
-        'img/coopex-logo-320.png',
         'img/coopex-favicon-novo.png',
         'img/coopex-favicon-96.png',
         'img/favicon.ico',
@@ -1560,7 +1574,6 @@ def static_asset(filename):
         'img/coopex-transparente.png',
         'img/somos-coop.png',
         'img/somos-coop-v2.png',
-        'selo.png',
     ):
         return redirect('https://raw.githubusercontent.com/thalesalcantara/coopex-site/main/static/' + filename, code=302)
     # O CSS principal é servido diretamente pelo Worker para não depender
@@ -1641,199 +1654,8 @@ def _seo_service_page(slug):
 for _slug in SEO_SERVICES:
     app.add_url_rule('/'+_slug, endpoint='seo_service_'+_slug.replace('-','_'), view_func=lambda slug=_slug: _seo_service_page(slug), methods=['GET'])
 
-# Layout institucional: ocupação vertical responsiva e catálogo de serviços.
-_cx_layout_html = TEMPLATES["index.html"]
-_cx_services_section = """<section id="servicos" class="page-section"><div class="secao soft"><div class="container cx-services-layout">
-<div class="center cx-services-intro"><span class="tag azul">Soluções COOPEX</span><h2>Entregas e coletas para cada necessidade</h2><p>Atendimento a empresas e pessoas físicas em Natal e no Rio Grande do Norte. Escolha a solução ideal para sua operação.</p></div>
-<div class="cards cx-services-cards"><article class="card cx-service-card"><div class="cx-service-head"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18l-2 12H5L3 8Zm4 0 2-5m8 5-2-5M9 12v4m6-4v4"/></svg></div><h3>Delivery para estabelecimentos</h3></div><p class="cx-service-audience">Restaurantes, pizzarias, hamburguerias e farmácias.</p><p>Apoio aos pedidos próprios, horários de pico e operação recorrente.</p><ul class="cx-service-points"><li>Entregas de refeições, lanches, medicamentos e pedidos do comércio.</li><li>Apoio em horários de maior movimento, conforme a escala contratada.</li></ul></article><article class="card cx-service-card"><div class="cx-service-head"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 22v-4a8 8 0 0 1 16 0v4"/></svg></div><h3>Entregador fixo</h3></div><p class="cx-service-audience">Profissionais escalados conforme a demanda do estabelecimento.</p><p>Turnos, horários e dimensionamento definidos em proposta comercial.</p><ul class="cx-service-points"><li>Atendimento por turnos ou horário comercial.</li><li>Organização de escalas e suporte da Supervisão, conforme o contrato.</li></ul></article><article class="card cx-service-card"><div class="cx-service-head"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v10"/></svg></div><h3>Coletas e entregas avulsas</h3></div><p class="cx-service-audience">Documentos, pequenas encomendas e compras para empresas e pessoas físicas.</p><p>Informe os endereços e consulte o valor antes de solicitar.</p><ul class="cx-service-points"><li>Retirada e entrega de pequenos volumes sob demanda.</li><li>Consulta de preço, pagamento e acompanhamento pela Área do Cliente.</li></ul></article><article class="card cx-service-card"><div class="cx-service-head"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V4h14v17M9 8h1m4 0h1M9 12h1m4 0h1M10 21v-5h4v5"/></svg></div><h3>Serviço Office</h3></div><p class="cx-service-audience">Escritórios, cartórios, bancos e empresas.</p><p>Malotes, documentos, protocolos e deslocamentos entre unidades.</p><ul class="cx-service-points"><li>Documentos, malotes, cartórios e serviços externos.</li><li>Coletas e entregas entre empresas, clientes e fornecedores.</li></ul></article><article class="card cx-service-card"><div class="cx-service-head"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v5h5v10h-5v4H7v-4H2V8h5V3Z"/></svg></div><h3>Hospitais e laboratórios</h3></div><p class="cx-service-audience">Coletas programadas e apoio à logística de saúde.</p><p>Atendimento conforme requisitos técnicos, legais e condições do contrato.</p><ul class="cx-service-points"><li>Atendimento a hospitais, clínicas e laboratórios.</li><li>Rotas de coleta conforme os requisitos de acondicionamento e transporte.</li></ul></article><article class="card cx-service-card"><div class="cx-service-head"><div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4a2 2 0 1 0 0 4a2 2 0 0 0 0-4Zm14 12a2 2 0 1 0 0 4a2 2 0 0 0 0-4ZM5 8v5h14v3"/></svg></div><h3>Rotas e logística empresarial</h3></div><p class="cx-service-audience">Coletas e distribuição entre unidades, clientes e fornecedores.</p><p>Planejamento de rotas, horários e volumes compatíveis com a motocicleta.</p><ul class="cx-service-points"><li>Coletas recorrentes e distribuição entre unidades.</li><li>Planejamento de horários e itinerários conforme a demanda.</li></ul></article></div>
-<div class="cx-services-bottom"><article class="cx-services-process"><h3>Como funciona</h3><div class="cx-services-steps"><span><b>1</b> Solicite</span><span><b>2</b> Confirme</span><span><b>3</b> Acompanhe</span></div><p>Cooperados identificados, suporte operacional e acompanhamento do pedido.</p></article><article class="cx-services-cta"><h3>Precisa de uma entrega ou de uma operação fixa?</h3><p>Consulte o valor da entrega ou converse com nossa equipe comercial.</p><div><a class="btn primary" href="https://www.financeiro.coopexentregas.com.br/cliente/">Solicitar entrega</a><a class="btn secondary" href="/contato">Proposta comercial</a></div></article></div>
-</div></div></section>"""
-_cx_layout_html, _cx_services_count = _seo_re.subn(r'<section\b[^>]*\bid="servicos"[^>]*>.*?</section>', lambda m: _cx_services_section, _cx_layout_html, count=1, flags=_seo_re.S)
-_cx_layout_html = _cx_layout_html.replace("</body>", """<style id="coopex-layout-final">
-/* Escopo: somente as abas institucionais; preservar Início e Área do Cliente. */
-body.prism.luminous #servicos .cx-services-layout{display:flex!important;flex-direction:column;gap:12px!important;min-width:0}
-body.prism.luminous #servicos .cx-services-intro{width:100%;max-width:none!important;margin:0!important}
-body.prism.luminous #servicos .cx-services-intro h2{font-size:clamp(25px,2.5vw,40px)!important;line-height:1.12!important;margin:5px 0!important}
-body.prism.luminous #servicos .cx-services-intro p{max-width:900px!important;margin:5px auto!important}
-body.prism.luminous #servicos .cx-services-cards{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px!important;align-items:stretch!important}
-body.prism.luminous #servicos .cx-service-card{display:flex!important;flex-direction:column;gap:6px;min-width:0!important;padding:clamp(12px,1.15vw,20px)!important}
-body.prism.luminous #servicos .cx-service-head{display:flex;align-items:center;gap:10px}
-body.prism.luminous #servicos .cx-service-head .card-icon{width:42px!important;height:42px!important;flex:0 0 42px;margin:0!important;display:grid;place-items:center}
-body.prism.luminous #servicos .cx-service-head svg{width:25px;height:25px}
-body.prism.luminous #servicos .cx-service-card h3{font-size:clamp(15px,1.2vw,20px)!important;margin:0!important;line-height:1.2!important}
-body.prism.luminous #servicos .cx-service-card p{font-size:clamp(12px,.95vw,15px)!important;line-height:1.45!important;margin:0!important;color:#305478!important}
-body.prism.luminous #servicos .cx-service-card .cx-service-audience{font-weight:700;color:#123c72!important}
-body.prism.luminous #servicos .cx-service-card{justify-content:center;gap:8px!important;cursor:default!important}
-body.prism.luminous #servicos .cx-service-points{display:grid!important;gap:5px!important;margin:4px 0 0!important;padding:8px 0 0!important;border-top:1px solid #ffffffa0;list-style:none!important}
-body.prism.luminous #servicos .cx-service-points li{position:relative;padding:0 0 0 18px!important;margin:0!important;font-size:clamp(12px,.95vw,15px)!important;line-height:1.4!important;color:#244a76!important;background:none!important;border:0!important;box-shadow:none!important;list-style:none!important}
-body.prism.luminous #servicos .cx-service-points li::before{content:"✓"!important;position:absolute;left:0;top:0;color:#0754b8!important;font-weight:900}
-body.prism.luminous #servicos .cx-services-cards{margin:0!important}
-@media(min-width:1050px) and (max-height:800px){
-body.prism.luminous #servicos .cx-services-layout{gap:8px!important}
-body.prism.luminous #servicos .cx-service-card{padding:11px 15px!important;gap:5px!important}
-body.prism.luminous #servicos .cx-services-intro h2{font-size:clamp(25px,2.1vw,35px)!important}
-body.prism.luminous #servicos .cx-service-head .card-icon{width:34px!important;height:34px!important;flex-basis:34px!important}
-body.prism.luminous #servicos .cx-service-points{padding-top:5px!important;gap:3px!important}
-body.prism.luminous #servicos .cx-services-bottom article{padding:9px 14px!important;gap:4px!important}
-}
-body.prism.luminous #servicos .cx-services-bottom{display:grid;grid-template-columns:1fr 1.2fr;gap:12px}
-body.prism.luminous #servicos .cx-services-bottom article{padding:12px 18px;border:1.5px solid #efffff;border-radius:22px;background:var(--glass);box-shadow:var(--edge);min-width:0;display:flex;flex-direction:column;justify-content:center;gap:7px}
-body.prism.luminous #servicos .cx-services-bottom h3{margin:0!important;font-size:16px!important;color:#102e67!important}
-body.prism.luminous #servicos .cx-services-bottom p{margin:0!important;font-size:12px!important;color:#305478!important}
-.cx-services-steps{display:flex;gap:9px;flex-wrap:wrap}
-.cx-services-steps span{display:flex;align-items:center;gap:5px;color:#173b68;font-size:12px;font-weight:700}
-.cx-services-steps b{display:grid;place-items:center;width:23px;height:23px;color:#fff;background:linear-gradient(135deg,#39abff,#0834b7);border-radius:8px}
-.cx-services-cta>div{display:flex;gap:8px;flex-wrap:wrap}
-body.prism.luminous #servicos .cx-services-cta .btn{font-size:12px!important;min-height:34px!important;padding:7px 14px!important}
-body.prism.luminous #servicos .seo-service-links{flex:0 0 auto!important;padding:6px 12px!important;margin:0 auto 8px!important}
-body.prism.luminous #servicos .seo-service-links summary{cursor:pointer;color:#164d89;font-size:12px;font-weight:800}
-body.prism.luminous #servicos .cx-seo-more-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-@media(min-width:1050px){
-html body.prism.luminous:not(.customer-embedded):has(main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato).active){display:flex!important;flex-direction:column!important;min-height:100dvh!important;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important}
-html body.prism.luminous:not(.customer-embedded):has(main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato).active) main{flex:1 0 auto!important;display:flex!important;flex-direction:column!important;min-height:0!important;overflow:visible!important}
-html body.prism.luminous:not(.customer-embedded):has(main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato).active) :is(header.topo,footer.footer-royal){flex:0 0 auto!important}
-html body.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato).active{display:flex!important;flex:1 0 auto!important;flex-direction:column!important;min-height:0!important;height:auto!important;overflow:visible!important;padding:0!important;margin:0!important}
-html body.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato).active>.secao{display:flex!important;flex:1 0 auto!important;flex-direction:column!important;min-height:0!important;height:auto!important;overflow:visible!important;padding:8px 0 10px!important;gap:12px!important}
-html body.prism.luminous #sobre .two-col{display:grid!important;flex:1 0 auto!important;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)!important;align-items:stretch!important;margin-block:0!important}
-html body.prism.luminous #sobre .two-col>div:first-child{display:flex;flex-direction:column;justify-content:center;min-height:0!important}
-html body.prism.luminous #sobre .stats-modern{display:grid!important;grid-template-rows:repeat(3,minmax(min-content,1fr));align-items:stretch!important}
-html body.prism.luminous #sobre .info-grid-site{flex:1 0 auto!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;margin-block:0!important;min-height:0!important;height:auto!important;max-height:none!important;align-items:stretch!important}
-html body.prism.luminous #sobre .info-grid-site article{display:flex;flex-direction:column;justify-content:center;min-height:0!important;padding:clamp(14px,1.4vw,24px)!important}
-html body.prism.luminous #sobre .info-grid-site p{font-size:clamp(13px,1.03vw,16px)!important;line-height:1.6!important}
-html body.prism.luminous #anuncie .secao>.container{display:grid!important;flex:1 0 auto!important;grid-template-rows:auto minmax(min-content,1.15fr) minmax(min-content,.85fr) auto!important;gap:12px!important;min-height:0!important;height:auto!important}
-html body.prism.luminous #anuncie .center{margin:0 auto!important}
-html body.prism.luminous #anuncie :is(.bau-ads-grid,.anuncio-info-grid){margin-block:0!important;align-items:stretch!important;min-height:0!important}
-html body.prism.luminous #anuncie .bau-ad-card{display:flex!important;flex-direction:column;justify-content:center;gap:8px;min-height:0!important;height:auto!important}
-html body.prism.luminous #anuncie .bau-ad-card img{height:clamp(115px,20vh,210px)!important;max-height:none!important;object-fit:contain!important}
-html body.prism.luminous #anuncie .anuncio-info-grid article{display:flex;flex-direction:column;justify-content:center;min-height:0!important}
-html body.prism.luminous #anuncie .anuncio-cta{margin:0!important;min-height:0!important}
-html body.prism.luminous #trabalhe .trabalhe-grid{display:grid!important;flex:1 0 auto!important;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)!important;align-items:stretch!important;height:auto!important;min-height:0!important;max-height:none!important;margin-block:0!important}
-html body.prism.luminous #trabalhe .work-info{grid-template-rows:minmax(min-content,1.1fr) minmax(min-content,.9fr) minmax(min-content,1fr)!important;min-height:0!important;align-items:stretch!important;align-content:stretch!important}
-html body.prism.luminous #trabalhe .work-info>div{margin-block:0!important;min-height:0!important;height:auto!important}
-html body.prism.luminous #trabalhe .work-intro{display:flex;flex-direction:column;justify-content:center}
-html body.prism.luminous #trabalhe .work-form{height:auto!important;min-height:0!important;max-height:none!important;align-self:stretch!important;align-content:space-between!important}
-html body.prism.luminous #contato .contato-grid{flex:1 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;grid-template-rows:auto minmax(min-content,1fr) minmax(100px,.32fr)!important;align-content:stretch!important}
-html body.prism.luminous #contato .contato-grid>div:first-child{display:flex;flex-direction:column;justify-content:center}
-html body.prism.luminous #contato .contact-list{flex:1 0 auto;align-content:stretch!important;grid-auto-rows:minmax(min-content,1fr)}
-html body.prism.luminous #contato .mapa-card{min-height:clamp(170px,24vh,280px)!important}
-html body.prism.luminous #contato .mapa-card iframe{flex:1 1 auto!important;height:100%!important;min-height:clamp(155px,22vh,260px)!important;max-height:none!important}
-html body.prism.luminous #contato .contact-message{justify-content:space-between!important;min-height:0!important}
-html body.prism.luminous #contato .contact-fields textarea{min-height:clamp(85px,15vh,180px)!important}
-html body.prism.luminous #contato .cx-contact-tools{align-self:stretch!important}
-html body.prism.luminous #contato .cx-contact-tile{height:100%!important;box-sizing:border-box!important}
-html body.prism.luminous #servicos .cx-services-layout{flex:1 0 auto!important;min-height:0!important}
-html body.prism.luminous #servicos .cx-services-cards{flex:1 0 auto!important;grid-template-rows:repeat(2,minmax(min-content,1fr))!important}
-}
-@media(max-width:1049px){body.prism.luminous #servicos .cx-services-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.prism.luminous #servicos .cx-services-bottom{grid-template-columns:1fr!important}}
-@media(max-width:680px){body.prism.luminous #servicos .cx-services-cards{grid-template-columns:minmax(0,1fr)!important}body.prism.luminous #servicos .cx-services-cta .btn{flex:1 1 auto}}
-</style></body>""", 1)
 # Metadados específicos das abas institucionais, renderizados também sem JavaScript.
 _SITE_PAGE_META = {"inicio":["COOPEX Entregas – Motoboy e Logística em Natal/RN","Cooperativa de entregas desde 2002. Solicite motoboy, entregas rápidas e logística para empresas e pessoas físicas em Natal e região."],"sobre":["Sobre a COOPEX Entregas – Desde 2002 | Natal/RN","Conheça a história da COOPEX, cooperativa de motofretistas de Natal, sua atuação e reconhecimento de utilidade pública."],"servicos":["Serviços de Entregas e Motofrete em Natal | COOPEX","Conheça os serviços de delivery, entregas avulsas, motoboy fixo, malotes, coletas hospitalares e logística empresarial da COOPEX."],"anuncie":["Divulgue sua marca – Publicidade nos baús | COOPEX","Conheça as opções de publicidade nos baús dos entregadores da COOPEX em Natal e região."],"trabalhe":["Trabalhe conosco – Seja cooperado | COOPEX Entregas","Conheça os requisitos e envie seu cadastro de interesse para integrar a cooperativa de entregadores COOPEX em Natal/RN."],"contato":["Contato e Atendimento | COOPEX Entregas Natal","Fale com a equipe da COOPEX Entregas, solicite informações sobre motofrete, entregas e propostas comerciais em Natal/RN."]}
-_cx_layout_html = _seo_re.sub(r'<title>.*?</title>', '<title>{{ seo_title }}</title>', _cx_layout_html, count=1, flags=_seo_re.S)
-_cx_layout_html = _seo_re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="{{ seo_description }}">', _cx_layout_html, count=1)
-_cx_layout_html = _seo_re.sub(r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="{{ seo_title }}">', _cx_layout_html, count=1)
-_cx_layout_html = _seo_re.sub(r'<meta property="og:description" content="[^"]*">', '<meta property="og:description" content="{{ seo_description }}">', _cx_layout_html, count=1)
-_cx_layout_html = _cx_layout_html.replace('</head>', '<meta property="og:url" content="https://www.coopexentregas.com.br{{ canonical_path }}"><script type="application/ld+json">{{ seo_webpage|tojson }}</script><script id="coopex-page-meta" type="application/json">{{ seo_pages|tojson }}</script></head>',1)
-_cx_layout_html = _cx_layout_html.replace("</body>", r'''
-<style id="coopex-premium-light-20261211">
-html body.coopex-liquid.prism.luminous:not(.customer-embedded){
- --glass:#fff;--edge:0 3px 12px #182b4010;--azul:#005ACD;--azul-royal:#005ACD;--azul-escuro:#173D70;--texto:#45566C;--borda:#E3E8EF;background:#F8F9FB!important;color:#45566C!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo{background:#FFFFFF!important;box-shadow:0 1px 0 #E3E8EF!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a.active{background:#DFEAF6!important;color:#173D70!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a.customer-access,
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .actions .btn.primary{background:#005ACD!important;color:#fff!important;border-color:#005ACD!important;box-shadow:0 3px 9px #005ACD26!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a.customer-access:hover,
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .actions .btn.primary:hover{background:#0049A8!important;color:#fff!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-banner{background:#DFEAF6!important;border-color:#E3E8EF!important;box-shadow:0 4px 16px #182b4010!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-prism-ribbon{opacity:.30!important;box-shadow:none!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy h1{color:#173D70!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy p{color:#45566C!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .actions .btn.secondary{background:#fff!important;color:#173D70!important;border-color:#E3E8EF!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .selo-utilidade-box{background:#fffffff0!important;border-color:#E3E8EF!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle :is(.cxg-score,.cxg-review),
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners,
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners .home-partner{background:#fff!important;border-color:#E3E8EF!important;box-shadow:0 2px 8px #182b4009!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-comment{color:#45566C!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-google-link,
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio :is(.loop-arrow,.see-partners){background:#DFEAF6!important;color:#173D70!important;border-color:#E3E8EF!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) :is(.card,.stat-card,.work-info,.work-form,.bau-ad-card,.info-grid-site article,.anuncio-info-grid article,.anuncio-cta,.contato-card,.mapa-card,.cx-contact-tile,.cx-services-bottom article){background:#fff!important;border-color:#E3E8EF!important;box-shadow:0 3px 12px #182b4010!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) :is(h2,h3){color:#173D70!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) footer.footer-royal.footer-reference{background:#24558C!important}
-
-/* Premium palette: 60 porcelain / 30 mineral / 7 sapphire / 3 honey, visual guideline. */
-html body.coopex-liquid.prism.luminous:not(.customer-embedded){--cx-honey:#E5B84B;--cx-honey-ink:#805B12}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle :is(.cxg-score-stars,.cxg-stars){color:#D5DCE5!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle :is(.cxg-score-stars,.cxg-stars)>span:last-child{color:var(--cx-honey)!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-dialog-stars{color:var(--cx-honey-ink)!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-dialog{background:#fff!important;border-color:#E3E8EF!important;color:#173D70!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .selo-utilidade-box{border-inline-start:3px solid var(--cx-honey)!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners .partners-heading h2{color:#173D70!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy h1{border-inline-start:0!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a:not(.customer-access):hover{background:#DFEAF6!important;color:#173D70!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) :is(a,button):focus-visible{outline:2px solid #005ACD!important;outline-offset:3px}
-
-/* Editorial hero: clear split, natural photograph, responsive composition. */
-html body.coopex-liquid.prism.luminous:not(.customer-embedded){background:#fff!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-banner{background:#DCE9F5!important;border:1px solid #D0DFEE!important;border-radius:18px!important;overflow:hidden!important;box-shadow:0 5px 18px #173D7010!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-prism-ribbon{display:none!important;visibility:hidden!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-bg{width:58%!important;left:auto!important;right:0!important;clip-path:none!important;object-fit:cover!important;object-position:center!important;filter:none!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-shade{background:linear-gradient(90deg,#DCE9F5 0%,#DCE9F5 39%,#DCE9F500 51%)!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy{width:43%!important;max-width:43%!important;box-sizing:border-box!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy .tag{background:#FFF7DF!important;color:#795510!important;border:1px solid #E5B84B!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy h1{color:#153A67!important;letter-spacing:-.025em!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy>p{color:#344A62!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy :is(.actions,.selo-utilidade-box){width:100%!important;max-width:100%!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle :is(.cxg-score,.cxg-review){border:1px solid #D9E3EE!important;box-shadow:0 3px 10px #173D700A!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-score{border-top:3px solid #E5B84B!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners{border:1px solid #D9E3EE!important}
-@media(max-width:680px){
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-banner{display:flex!important;flex-direction:column!important;height:auto!important;max-height:none!important;min-height:0!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-bg{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:16/9;order:0;display:block!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-shade{display:none!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy{order:1;width:100%!important;max-width:100%!important;padding:20px!important;background:#DCE9F5!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy h1{font-size:clamp(24px,6vw,32px)!important}
-}
-
-/* Preserve the courier at the right of the original photograph. */
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-bg{width:66%!important;object-position:100% 50%!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-banner{background:#E4EFF7!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-shade{background:linear-gradient(90deg,#E4EFF7 0%,#E4EFF7 32%,#E4EFF7F5 38%,#E4EFF7A0 43%,#E4EFF700 55%)!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy{width:40%!important;max-width:40%!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-comment{color:#34465A!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-person-info small{color:#52657A!important}
-@media(max-width:680px){
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-bg{width:100%!important;object-position:100% 50%!important;object-fit:contain!important;background:#E4EFF7!important;aspect-ratio:auto!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy{width:100%!important;max-width:100%!important;background:#E4EFF7!important}
-}
-
-/* Institutional editorial finish; no functional changes. */
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a:not(.customer-access){background:transparent!important;border-color:transparent!important;box-shadow:none!important;border-radius:4px!important;font-weight:600!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a.active:not(.customer-access){color:#005ACD!important;box-shadow:inset 0 -2px #005ACD!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-banner{border:0!important;box-shadow:none!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy h1{letter-spacing:-.035em!important;line-height:1.12!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy>p{line-height:1.6!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners{border:0!important;box-shadow:none!important;margin-bottom:16px!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners .home-partner{border-color:transparent!important;box-shadow:none!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-review{border:1px solid #E3E8EF!important;box-shadow:none!important;border-radius:12px!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-score{box-shadow:none!important;border-radius:12px!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners .partners-heading h2{letter-spacing:-.025em!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) :is(.card,.stat-card,.work-info,.bau-ad-card,.info-grid-site article,.anuncio-info-grid article,.cx-contact-tile,.cx-services-bottom article){box-shadow:none!important;border-color:#E3E8EF!important;border-radius:12px!important}
-
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a.customer-access{font-weight:700!important;padding-inline:18px!important;border-radius:9px!important;box-shadow:none!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-google-link{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) h2{letter-spacing:-.035em!important;line-height:1.18!important}
-html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) p{line-height:1.6!important}
-</style>
-<script id="cx-editorial-icons-20261211">
-(()=>{const run=()=>{if(!document.body.classList.contains('coopex-liquid')||document.body.classList.contains('customer-embedded'))return;
-const paths={'🏛️':'M3 10h18L12 3 3 10ZM5 10v8m5-8v8m4-8v8m5-8v8M3 21h18','🛵':'M5 17a3 3 0 1 0 0 .1M19 17a3 3 0 1 0 0 .1M5 17h9l3-9h3M14 8h3M7 12h5l2 5','⭐':'m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z','📍':'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0ZM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'};
-for(const root of document.querySelectorAll('#sobre,#contato')){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);for(const n of nodes){const t=n.nodeValue.trim();if(!paths[t]||!n.parentElement||n.parentElement.closest('script,style,textarea,input'))continue;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'24',height:'24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[t]);svg.append(path);n.replaceWith(svg);}}
-const old='Todos os canais ficam organizados para o cliente entrar em contato rapidamente.';for(const p of document.querySelectorAll('#contato p'))if(p.textContent.trim()===old)p.textContent='Escolha o canal de atendimento de sua preferência.';
-};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();})();
-</script>
-
-</body>''', 1)
-TEMPLATES["index.html"] = _cx_layout_html
 
 # As páginas individuais permanecem acessíveis pelas rotas e pelo sitemap.
 # A aba Serviços apresenta toda a informação necessária sem links repetidos nos cards.
@@ -1887,7 +1709,7 @@ def index():
     titulo, descricao = _SITE_PAGE_META[pagina]
     canonical = 'https://www.coopexentregas.com.br' + request.path
     webpage = {'@context':'https://schema.org','@type':'WebPage','@id':canonical+'#webpage','url':canonical,'name':titulo,'description':descricao,'inLanguage':'pt-BR','isPartOf':{'@type':'WebSite','@id':'https://www.coopexentregas.com.br/#website','name':'COOPEX Entregas','url':'https://www.coopexentregas.com.br/'}}
-    return render_cf('index.html', parceiros=parceiros, avaliacoes=avaliacoes,
+    return render_cf('index.html', ano=datetime.now(timezone(timedelta(hours=-3))).year, parceiros=parceiros, avaliacoes=avaliacoes,
         google_reviews_ready=google_reviews_ready, google_average=google_average,
         google_total=google_total, pagina=pagina, canonical_path=request.path,
         seo_title=titulo, seo_description=descricao, seo_webpage=webpage,
@@ -2660,12 +2482,8 @@ def area_cliente_publica():
     html = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <title>Área do Cliente | COOPEX Entregas</title><link rel="icon" href="/favicon.svg">
-    <style>*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:system-ui,sans-serif}
-    body{display:flex;flex-direction:column;background:linear-gradient(145deg,#f4f9ff,#dcecff);color:#103975}
-    header{display:flex;align-items:center;gap:14px;padding:10px clamp(12px,3vw,40px);min-height:54px;background:#f6fbfff2;border-bottom:1px solid #c7dff8;box-shadow:0 3px 12px #124ba51c}
-    header a{font-size:14px;color:#0a4db3;font-weight:700;text-decoration:none}header strong{font-size:14px;margin-left:auto}
-    iframe{display:block;border:0;flex:1;width:100%;min-height:0;background:#e6f2ff}
-    </style></head><body><header><a href="/">← Voltar ao site</a><strong>Área do Cliente</strong></header>
+    <link rel="stylesheet" href="/static/institucional.css?v=""" + VERSION + """">
+    </head><body class="standalone-client">""" + CLIENT_HEADER + """
     <iframe src="https://www.financeiro.coopexentregas.com.br/cliente/" title="Área do Cliente COOPEX" allow="geolocation; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </body></html>"""
     return Response(html,mimetype='text/html',headers={'Cache-Control':'no-store','Permissions-Policy':'geolocation=(self "https://www.financeiro.coopexentregas.com.br" "https://financeiro.coopexentregas.com.br"), clipboard-write=(self "https://www.financeiro.coopexentregas.com.br" "https://financeiro.coopexentregas.com.br")'})
@@ -3159,11 +2977,3 @@ TEMPLATES['institutional_photos.html'] = """<!doctype html><html lang="pt-BR"><h
 _admin_photo_html = TEMPLATES['admin_dashboard.html']
 _admin_photo_link = """<a href="{{ url_for('admin_institutional_photos') }}" style="display:inline-block;margin:12px;padding:12px 18px;background:#005acd;color:white;border-radius:8px;text-decoration:none;font-weight:600">Imagens institucionais</a>"""
 TEMPLATES['admin_dashboard.html'] = _admin_photo_html.replace('</main>', _admin_photo_link + '</main>', 1)
-_public_photo_html = TEMPLATES['index.html']
-for _section, _key, _alt in [('sobre','imagem_equipe','Equipe COOPEX'),('servicos','imagem_servicos','Entrega COOPEX'),('contato','imagem_sede','Sede COOPEX')]:
-    import re as _photo_re
-    _pattern = r'(<section\b[^>]*\bid=["\']' + _section + r'["\'][^>]*>.*?)(</section>)'
-    _figure = ('{% if cfg.' + _key + ' %}<figure style="max-width:1100px;margin:20px auto;padding:0 16px"><img loading="lazy" decoding="async" alt="' + _alt + '" src="{{ arquivo_url(cfg.' + _key + ') }}" style="display:block;width:100%;max-height:340px;object-fit:cover;border-radius:12px;object-position:{{ cfg.' + _key + '_pos }}"></figure>{% endif %}')
-    _public_photo_html = _photo_re.sub(_pattern, lambda m: m.group(1) + _figure + m.group(2), _public_photo_html, count=1, flags=_photo_re.S)
-_public_photo_html = _public_photo_html.replace('</head>', '<style>{% if cfg.imagem_destaque_pos != "center" %}html body #inicio .hero-bg{object-position:{{ cfg.imagem_destaque_pos }} !important}{% endif %}</style></head>', 1)
-TEMPLATES['index.html'] = _public_photo_html
