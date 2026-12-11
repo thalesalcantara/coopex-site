@@ -1805,6 +1805,19 @@ html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliaco
 html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-bg{width:100%!important;object-position:100% 50%!important;object-fit:contain!important;background:#E4EFF7!important;aspect-ratio:auto!important}
 html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy{width:100%!important;max-width:100%!important;background:#E4EFF7!important}
 }
+
+/* Institutional editorial finish; no functional changes. */
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a:not(.customer-access){background:transparent!important;border-color:transparent!important;box-shadow:none!important;border-radius:4px!important;font-weight:600!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) .topo #mainNavigation>a.active:not(.customer-access){color:#005ACD!important;box-shadow:inset 0 -2px #005ACD!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-banner{border:0!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy h1{letter-spacing:-.035em!important;line-height:1.12!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .hero-copy>p{line-height:1.6!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners{border:0!important;box-shadow:none!important;margin-bottom:16px!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners .home-partner{border-color:transparent!important;box-shadow:none!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-review{border:1px solid #E3E8EF!important;box-shadow:none!important;border-radius:12px!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio #avaliacoesGoogle .cxg-score{box-shadow:none!important;border-radius:12px!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) #inicio .home-partners .partners-heading h2{letter-spacing:-.025em!important}
+html body.coopex-liquid.prism.luminous:not(.customer-embedded) main>:is(#sobre,#servicos,#anuncie,#trabalhe,#contato) :is(.card,.stat-card,.work-info,.bau-ad-card,.info-grid-site article,.anuncio-info-grid article,.cx-contact-tile,.cx-services-bottom article){box-shadow:none!important;border-color:#E3E8EF!important;border-radius:12px!important}
 </style>
 </body>''', 1)
 TEMPLATES["index.html"] = _cx_layout_html
