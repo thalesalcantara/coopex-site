@@ -542,6 +542,29 @@ dialog[open] details[open] summary:after{content:"−"}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+
+/* Calendário da cooperativa */
+.footer-row .season-label{color:var(--season);font-size:14px;line-height:1.28;max-width:126px;text-align:right;margin-right:14px;font-weight:670}
+.holiday{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.ornaments{position:absolute;width:clamp(75px,7.2vw,111px);top:0;right:2.9%;filter:drop-shadow(0 2px 4px #76491435)}
+.flake{position:absolute;top:0;border-radius:50%;background:white;box-shadow:0 0 5px #fff9}
+.flake:nth-child(4n){filter:blur(1.1px)}
+.still .flake{visibility:hidden}
+.snow-toggle{position:absolute;right:21px;bottom:18px;padding:8px 13px;min-height:37px;display:flex;align-items:center;gap:7px;font-size:12px;border-radius:99px;color:white;background:#0b2346ad;border:1px solid #ffffff59;backdrop-filter:blur(6px);font-weight:630}
+.snow-toggle .icon{width:17px;height:17px}
+.snow-toggle:hover{background:var(--ink)}
+@media(max-width:1150px){
+ .snow-toggle{padding:10px;right:12px;bottom:12px}
+ .snow-toggle span{display:none}
+ .footer-row .season-label{max-width:94px;font-size:12px;margin-right:6px}
+}
+@media(max-width:740px){
+ .ornaments{top:0;right:2%;width:55px}
+ .footer-row .somos-wrap{position:relative;padding-top:24px}
+ .footer-row .season-label{position:absolute;top:0;right:0;left:0;max-width:none;text-align:center;margin:0;font-size:11px}
+ .snow-toggle{right:10px;bottom:10px}
+}
+@media(min-width:741px){.hero-scene:after{left:-2px}}
 '''
 
 SCRIPT = r''''use strict';
@@ -822,6 +845,103 @@ else if(month===1)corners=star(15,12,9)+star(43,8,6)+star(70,4,4);
 else if(month===2)corners=star(12,12,6)+star(46,7,5)+'<path d="M3 1Q35 25 62 3" stroke="#9951ba" stroke-width="3" fill="none"/>';
 else corners='<path d="M0 0Q34 22 83 0" fill="none" stroke="'+(month===11?'#398cd2':month===9?'#329052':'#d79bac')+'" stroke-width="2"/>'+star(12,10,4)+star(38,7,3);
 for(const side of ['left','right']){const el=document.createElement('span');el.className='season-corner '+side;el.innerHTML=svg(corners,'0 0 100 42');header.append(el)}
+// Um só calendário usa o horário de Natal. O conteúdo e a navegação são permanentes.
+const calendar = [
+  ['Ano Novo', '#fcd47b'], ['Carnaval', '#dfb4ff'], ['Mês da Mulher', '#ffb6ce'],
+  ['Páscoa', '#eed1ff'], ['Mês das Mães', '#ffb9c2'], ['São João', '#ffcb74'],
+  ['Mês do Cooperativismo', '#80e3c1'], ['Mês dos Pais', '#adcdff'], ['Independência do Brasil', '#90e4b3'],
+  ['Mês das Crianças', '#ffca87'], ['Novembro Azul', '#88caff'], ['Feliz Natal', '#f4d38b']
+];
+const [occasion, accent] = calendar[month-1];
+header.style.setProperty('--season', accent);
+const greeting = document.createElement('span');
+greeting.className = 'season-label';
+greeting.textContent = occasion;
+wrap.prepend(greeting);
+wrap.setAttribute('aria-label', occasion + ' · Visitar o site SomosCoop');
+const hero = document.querySelector('.hero');
+const scene = hero?.querySelector('.hero-scene');
+if (month !== 12 || !scene) return;
+
+// Adornos vetoriais discretos. Não interceptam toques nem modificam a fotografia.
+const holiday = document.createElement('div');
+holiday.className = 'holiday';
+holiday.setAttribute('aria-hidden','true');
+holiday.innerHTML = `<svg viewBox="0 0 124 146" class="ornaments">
+  <defs>
+    <radialGradient id="bauble" cx=".29" cy=".25" r=".81">
+      <stop stop-color="#fffde8"/><stop offset=".26" stop-color="#edcf88"/><stop offset=".63" stop-color="#c18831"/><stop offset=".88" stop-color="#926125"/><stop offset="1" stop-color="#efc975"/>
+    </radialGradient>
+    <path id="glint" d="M0 -10 Q1 -1 7 0 Q1 1 0 10 Q-1 1 -7 0 Q-1 -1 0 -10Z" fill="#fff9e7"/>
+  </defs>
+  <path d="M14 0v26M53 0v59M94 0v90" stroke="#fff5d5" stroke-width="1.2"/>
+  <use href="#glint" x="14" y="31"/>
+  <path d="M53 53l5 11 13 2-9 9 2 13-11-6-12 6 3-13-10-9 13-2Z" fill="url(#bauble)" stroke="#ffebae"/>
+  <path d="M90 87h8v8h-8z" fill="url(#bauble)"/>
+  <circle cx="94" cy="111" r="19" fill="url(#bauble)" stroke="#ffeabe"/>
+  <path d="M76 108q17 13 36 0M76 113q17 13 36 0" fill="none" stroke="#fff6d4" stroke-width="1.3"/>
+  <use href="#glint" x="85" y="101"/>
+</svg>`;
+scene.append(holiday);
+if (!Element.prototype.animate) return;
+const toggle = document.createElement('button');
+toggle.type = 'button';
+toggle.className = 'snow-toggle';
+toggle.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M4 11l4-1-1-4M17 18l-1-4 4-1M3 17L21 7M7 18l1-4-4-1M20 11l-4-1 1-4"/>
+</svg><span></span>`;
+hero.append(toggle);
+let paused = motion.matches;
+try { paused = paused || localStorage.getItem('coopex:snow') === 'off'; } catch {}
+let inView = false;
+let flakes = [];
+function syncSnow() {
+  const active = !paused && inView && !document.hidden && !document.querySelector('dialog[open]');
+  for (const item of flakes) active ? item.play() : item.pause();
+  holiday.classList.toggle('still', paused);
+  const label = paused ? 'Ativar neve' : 'Pausar neve';
+  toggle.title = label;
+  toggle.setAttribute('aria-label', label);
+  toggle.querySelector('span').textContent = label;
+}
+function placeSnow() {
+  const w = scene.clientWidth, h = scene.clientHeight;
+  if (!w || !h) return;
+  for (const a of flakes) a.cancel();
+  holiday.querySelectorAll('.flake').forEach(el => el.remove());
+  flakes = [];
+  const mobile = matchMedia('(max-width:740px)').matches;
+  const start = mobile ? 0 : .39;
+  const count = Math.min(76, Math.max(26, Math.round(w * h / 7300)));
+  for (let i = 0; i < count; i++) {
+    const flake = document.createElement('i');
+    flake.className = 'flake';
+    const depth = Math.random(), size = 1.6 + depth * depth * 4;
+    const x = w * (start + Math.random() * (1-start));
+    const drift = (Math.random()-.35) * Math.min(w*.13,110);
+    const duration = (h+30)/(22+depth*44)*1000;
+    flake.style.cssText = 'left:'+x+'px;width:'+size+'px;height:'+size+'px;opacity:'+(.47+depth*.45);
+    holiday.append(flake);
+    const frames = Array.from({length:7}, (_,j) => {
+      const t = j/6;
+      const dx = t*drift + Math.sin(t*7+i)*12;
+      return {transform:'translate('+dx+'px,'+(t*(h+24)-12)+'px)'};
+    });
+    flakes.push(flake.animate(frames, {duration,delay:-Math.random()*duration,iterations:Infinity}));
+  }
+  syncSnow();
+}
+toggle.addEventListener('click', () => {
+  paused = !paused;
+  try {localStorage.setItem('coopex:snow', paused ? 'off' : 'on');} catch {}
+  syncSnow();
+});
+motion.addEventListener('change', e => {if(e.matches){paused=true;syncSnow();}});
+document.addEventListener('visibilitychange', syncSnow);
+document.querySelectorAll('dialog').forEach(d => new MutationObserver(syncSnow).observe(d, {attributes:true,attributeFilter:['open']}));
+new IntersectionObserver(entries => {inView = entries[0].isIntersecting;syncSnow();}).observe(scene);
+new ResizeObserver(placeSnow).observe(scene);
+syncSnow();
 })();
 '''
 

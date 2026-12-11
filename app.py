@@ -13,7 +13,7 @@ import hmac
 import secrets
 from werkzeug.utils import secure_filename
 from workers import wsgi
-from templates_cf import TEMPLATES
+from templates_cf import TEMPLATES, FAVICON
 from jinja2 import DictLoader
 
 app = Flask(__name__, static_folder=None)
@@ -21,16 +21,12 @@ app = Flask(__name__, static_folder=None)
 import re as _seo_re
 from urllib.parse import unquote as _seo_unquote
 
-_SEO_FAVICON_MATCH = _seo_re.search(r'href="data:image/svg\+xml,([^"]+)"', TEMPLATES["index.html"])
-_SEO_FAVICON_SVG = _seo_unquote(_SEO_FAVICON_MATCH.group(1)) if _SEO_FAVICON_MATCH else ""
+_SEO_FAVICON_SVG = _seo_unquote(FAVICON)
 _SEO_FAVICON_URL = "https://www.coopexentregas.com.br/favicon.png?v=20261201-simbolo"
 for _seo_name, _seo_html in list(TEMPLATES.items()):
     if _SEO_FAVICON_SVG:
         _seo_html = _seo_re.sub(r'href="data:image/svg\+xml,[^"]+"', 'href="' + _SEO_FAVICON_URL + '"', _seo_html)
         _seo_html = _seo_html.replace('type="image/svg+xml" sizes="any" href="' + _SEO_FAVICON_URL, 'type="image/png" sizes="48x48" href="' + _SEO_FAVICON_URL)
-    if _seo_name == "index.html":
-        _seo_html = _seo_html.replace('"@type":"Organization","name":"COOPEX Entregas"', '"@type":"Organization","logo":"https://www.coopexentregas.com.br/static/img/coopex-logo-nova.png","sameAs":["https://www.instagram.com/coopex.entregas/"],"name":"COOPEX Entregas"', 1)
-        _seo_html = _seo_html.replace('</head>', '<meta property="og:image" content="https://www.coopexentregas.com.br/static/img/coopex-logo-nova.png"></head>', 1)
     if _seo_name == "instagram_card.html" or "privacidade" in _seo_name:
         _seo_path = "/card-instagram" if _seo_name == "instagram_card.html" else "/politica-de-privacidade"
         if not _seo_re.search(r'rel=["\']canonical["\']', _seo_html):
@@ -69,8 +65,6 @@ for _seo_name, _seo_html in list(TEMPLATES.items()):
     _seo_html = _seo_re.sub(r"""<link\b[^>]*\brel=["'](?:shortcut icon|icon|apple-touch-icon)["'][^>]*>""", '', _seo_html, flags=_seo_re.I)
     if '</head>' in _seo_html:
         _seo_html = _seo_html.replace('</head>', '<link rel="icon" type="image/png" sizes="48x48" href="/favicon.png?v=20261201-simbolo"><link rel="shortcut icon" href="/favicon.ico?v=20261201-simbolo"><link rel="apple-touch-icon" href="/static/img/coopex-favicon-novo.png"></head>', 1)
-    if _seo_name == 'index.html':
-        _seo_html = _seo_html.replace('</head>', '<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"COOPEX Entregas","alternateName":"COOPEX","url":"https://www.coopexentregas.com.br/"}</script><meta property="og:site_name" content="COOPEX Entregas"></head>',1)
     TEMPLATES[_seo_name] = _seo_html
 
 from institucional import INDEX, CLIENT_HEADER, privacy_page, count_members
@@ -1541,7 +1535,7 @@ def inject_global():
 
 @app.route('/static/<path:filename>', endpoint='static')
 def static_asset(filename):
-    if filename in ('institucional.css', 'institucional.js'):
+    if filename in ('institucional.css', 'institucional.js', 'site.js'):
         data, mime = (CSS, 'text/css') if filename.endswith('.css') else (SCRIPT, 'application/javascript')
         cache = 'public, max-age=31536000, immutable' if request.args.get('v') == VERSION else 'no-cache'
         return Response(data, mimetype=mime, headers={'Cache-Control': cache})
@@ -1584,9 +1578,6 @@ def static_asset(filename):
             mimetype='text/css',
             headers={'Cache-Control': 'no-cache, must-revalidate'}
         )
-    if filename == 'site.js':
-        return Response("const paginasCOOPEX = {\"inicio\":\"/\",\"sobre\":\"/sobre\",\"servicos\":\"/servicos\",\"anuncie\":\"/anuncie\",\"trabalhe\":\"/trabalhe\",\"contato\":\"/contato\"};\nfunction paginaAtual(){\n  const path = location.pathname.replace(/\\/+$/, '') || '/';\n  const old = location.hash.slice(1);\n  if(path === '/' && Object.hasOwn(paginasCOOPEX,old)) return old;\n  return Object.keys(paginasCOOPEX).find(id=>paginasCOOPEX[id]===path)||'inicio';\n}\nfunction mostrarPagina(id,modo='push'){\n  if(!Object.hasOwn(paginasCOOPEX,id)) id='inicio';\n  document.querySelectorAll('.page-section').forEach(sec=>sec.classList.toggle('active',sec.id===id));\n  document.querySelectorAll('.tab-link').forEach(btn=>btn.classList.toggle('active',btn.dataset.page===id));\n  const avaliacoes=document.getElementById('avaliacoesGoogle');\n  if(avaliacoes) avaliacoes.style.display=id==='inicio'?'block':'none';\n  document.body.classList.remove('menu-open');\n  const path=paginasCOOPEX[id]+location.search;\n  if(location.pathname+location.search+location.hash!==path && modo!=='none'){\n    if(modo==='replace')history.replaceState({pagina:id},'',path);\n    else history.pushState({pagina:id},'',path);\n  }\n  const canonical=document.querySelector('link[rel=\"canonical\"]');\n  if(canonical)canonical.href='https://www.coopexentregas.com.br'+paginasCOOPEX[id];\n  const labels={inicio:'Entregas em Natal/RN',sobre:'Sobre',servicos:'Serviços',anuncie:'Divulgue sua marca',trabalhe:'Trabalhe conosco',contato:'Contato'};\n  document.title='COOPEX Entregas | '+labels[id];\n  window.scrollTo(0,0);\n}\ndocument.addEventListener('DOMContentLoaded',()=>{\n  document.querySelectorAll('.tab-link').forEach(btn=>btn.addEventListener('click',function(e){\n    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;\n    e.preventDefault();mostrarPagina(this.dataset.page||'inicio');\n  }));\n  mostrarPagina(paginaAtual(),'replace');\n});\nwindow.addEventListener('popstate',()=>mostrarPagina(paginaAtual(),'replace'));\nwindow.addEventListener('hashchange',()=>{if(location.hash)mostrarPagina(paginaAtual(),'replace')});\nfunction abrirSolicitacao(){\n  const modal = document.getElementById('modalSolicitacao');\n  const iframe = document.getElementById('iframeSolicitacao');\n\n  if (!modal || !iframe) return;\n\n  modal.classList.add('aberto');\n  modal.setAttribute('aria-hidden', 'false');\n\n  if (!iframe.src) {\n    iframe.src = iframe.dataset.src;\n  }\n}\n\nfunction fecharSolicitacao(){\n  const modal = document.getElementById('modalSolicitacao');\n\n  if (!modal) return;\n\n  modal.classList.remove('aberto');\n  modal.setAttribute('aria-hidden', 'true');\n}\n\ndocument.addEventListener('keydown', function(e){\n  if (e.key === 'Escape') {\n    fecharSolicitacao();\n  }\n});\n", mimetype='application/javascript',
-                        headers={'Cache-Control': 'no-store'})
     return _asset_response(filename)
 
 
