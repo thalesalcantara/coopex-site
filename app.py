@@ -1539,14 +1539,14 @@ def static_asset(filename):
         data, mime = (CSS, 'text/css') if filename.endswith('.css') else (SCRIPT, 'application/javascript')
         cache = 'public, max-age=31536000, immutable' if request.args.get('v') == VERSION else 'no-cache'
         return Response(data, mimetype=mime, headers={'Cache-Control': cache})
-    if filename in ('img/coopex-logo-320.png', 'img/somos-coop-3d.png', 'selo.png', 'fonts/jakarta-latin.woff2'):
+    if filename in ('img/coopex-logo-320.png', 'img/somos-coop-3d.png', 'selo.png', 'fonts/jakarta-latin.woff2', 'img/natal-ponte.webp', 'img/ano-novo-ponte.webp'):
         # Converte o ArrayBuffer do binding de arquivos estáticos em bytes para Flask.
         try:
             from js import Uint8Array
             asset = run_sync(_env().ASSETS.fetch('https://assets.local/' + filename))
             if asset.status == 200:
                 data = Uint8Array.new(run_sync(asset.arrayBuffer())).to_bytes()
-                mime = 'font/woff2' if filename.endswith('.woff2') else 'image/png'
+                mime = {'woff2': 'font/woff2', 'webp': 'image/webp'}.get(filename.rsplit('.', 1)[-1], 'image/png')
                 return Response(data, mimetype=mime, headers={'Cache-Control':'public, max-age=86400'})
         except Exception:
             pass
