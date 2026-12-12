@@ -438,19 +438,34 @@ INDEX = r'''<!doctype html>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-row">
-      <div><strong>COOPEX Entregas</strong><span>© {{ ano }} · Todos os direitos reservados</span></div>
-      <a href="{{ url_for('politica_privacidade') }}">{{ icon('ShieldCheck') }}Política de Privacidade e Segurança</a>
-      <div class="social">
-        <a href="{{ wa }}" target="_blank" rel="noopener" aria-label="WhatsApp">{{ icon('WhatsApp') }}</a>
-        <a href="{{ instagram }}" target="_blank" rel="noopener" aria-label="Instagram">{{ icon('Instagram') }}</a>
-        <a href="mailto:{{ cfg.email }}" aria-label="E-mail">{{ icon('Mail') }}</a>
+    <div class="container">
+      <div class="footer-row">
+        <div class="footer-company">
+          <a data-page="inicio" href="/" class="footer-name">COOPEX <span>Entregas</span></a>
+          <p>Cooperativa de motofretistas<br> de Natal e região desde 2002.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Links do rodapé">
+          <a href="/servicos" data-page="servicos">Serviços</a>
+          <a href="/trabalhe" data-page="trabalhe">Trabalhe conosco</a>
+          <a href="/contato" data-page="contato">Contato</a>
+        </nav>
+        <div class="footer-contact">
+          <a href="{{ wa }}" target="_blank" rel="noopener">{{ icon('WhatsApp') }}{{ cfg.telefone }}</a>
+          <a href="{{ instagram }}" target="_blank" rel="noopener">{{ icon('Instagram') }}@{{ cfg.instagram|replace('@','') }}</a>
+          <a href="mailto:{{ cfg.email }}">{{ icon('Mail') }}{{ cfg.email }}</a>
+        </div>
+        <a class="somos-wrap" href="https://www.somos.coop.br/" target="_blank" rel="noopener noreferrer" aria-label="Visitar o site SomosCoop">
+          <span class="coop-caption"><strong>SomosCoop</strong></span>
+          <img class="seasonal-mascot" src="/static/img/somos-coop-3d.png" alt="" decoding="async" loading="lazy">
+        </a>
       </div>
-      <a class="somos-wrap" href="https://www.somos.coop.br/" target="_blank" rel="noopener noreferrer" aria-label="Visitar o site SomosCoop">
-        <img class="seasonal-mascot" src="/static/img/somos-coop-3d.png" alt="Somos Coop" decoding="async" loading="lazy">
-      </a>
+      <div class="footer-legal">
+        <span>© {{ ano }} COOPEX Entregas · Todos os direitos reservados</span>
+        <a href="{{ url_for('politica_privacidade') }}">{{ icon('ShieldCheck') }}Política de Privacidade e Segurança</a>
+      </div>
     </div>
   </footer>
+
 
   <dialog id="historiaCompleta" aria-label="História completa da COOPEX">
     <div class="dialog-head"><h2>História da COOPEX</h2><button type="button" data-close aria-label="Fechar">{{ icon('X') }}</button></div>
