@@ -96,18 +96,7 @@ INDEX = r'''<!doctype html>
         <a href="/{{ '' if key == 'inicio' else key }}" data-page="{{ key }}"{% if pagina == key %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
-      <div class="mast-tools">
-        <button class="music-toggle" type="button" aria-label="Ouvir música" aria-pressed="false" title="Ouvir música">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path class="play" fill="currentColor" stroke="none" d="M6 4.75a1.7 1.7 0 0 1 2.55-1.48l12.35 7.24a1.72 1.72 0 0 1 0 2.98L8.55 20.73A1.7 1.7 0 0 1 6 19.25Z"/>
-            <g class="waves"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></g>
-            <path class="muted" d="M3 9h4l5-4v14l-5-4H3z M16.5 9.5l5 5m0-5-5 5"/>
-            <path class="spin" d="M21 12a9 9 0 1 1-9-9"/>
-          </svg>
-          <span>Ouvir música</span>
-        </button>
-        <a class="customer-access btn" href="{{ client }}" data-customer>{{ icon('UserRound') }}Área do Cliente</a>
-      </div>
+      <a class="customer-access btn" href="{{ client }}" data-customer>{{ icon('UserRound') }}Área do Cliente</a>
       <div class="client-tools">
         <button type="button" class="text-link" id="back-to-site">{{ icon('ArrowLeft') }}Voltar ao site</button>
         <a class="text-link" href="{{ client }}" target="_blank" rel="noopener" aria-label="Abrir Área do Cliente em nova aba" title="Abrir em nova aba"><span>Abrir em nova aba</span> {{ icon('ExternalLink') }}</a>

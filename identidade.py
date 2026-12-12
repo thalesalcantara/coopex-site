@@ -655,52 +655,6 @@ dialog[open] details[open] summary:after{content:"−"}
  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
 
-/* Trilha do calendário. O controle acompanha o menu, inclusive após a rolagem. */
-.mast-tools{display:flex;align-items:center;gap:12px;flex-shrink:0}
-.customer-embedded .mast-tools{display:none}
-.music-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:42px;height:42px;color:var(--blue);background:#eff6ff;border-radius:50%;border:1px solid #d8e8fb;flex:none;font-size:13px;font-weight:710;white-space:nowrap}
-.music-toggle .icon{width:19px;height:19px}
-.music-toggle:hover,.music-toggle:focus-visible{background:#e0efff;border-color:#a5caff}
-.music-toggle span,.music-toggle :is(.muted,.waves,.spin),.music-toggle:is([data-state=playing],[data-state=off],[data-state=loading]) .play{display:none}
-.music-toggle[data-state=playing] .waves,.music-toggle[data-state=off] .muted,.music-toggle[data-state=loading] .spin{display:block}
-.music-toggle[data-state=off]{color:#365579;background:#fff}
-.music-toggle[data-state=error]{color:#973910;background:#fff4ec}
-@media(prefers-reduced-motion:no-preference){
- .music-toggle .spin{transform-origin:center;animation:music-load .82s linear infinite}
- @keyframes music-load{to{transform:rotate(360deg)}}
-}
-@media(min-width:1151px),(min-width:540px) and (max-width:1050px){
- .music-toggle{border-radius:11px;width:143px;height:44px}
- .music-toggle span{display:inline}
-}
-@media(min-width:1500px){
- .music-toggle{height:48px;width:154px;font-size:14px}
-}
-@media(min-width:1051px) and (max-width:1220px){
- .mast .nav{gap:13px}
- .mast-tools{gap:9px}
- #mainNavigation{gap:1.62vw}
- .mast-tools .customer-access{padding-inline:13px}
-}
-@media(max-width:1050px){
- .mast-tools{margin-left:auto;gap:10px}
-}
-@media(max-width:470px){
- .mast-tools{gap:7px}
- .music-toggle{width:40px;height:40px}
- .mast-tools .customer-access{padding-inline:10px}
- .mast .nav{gap:7px}
-}
-@media(max-width:385px){
- .mast-tools .customer-access{padding-inline:8px}
- .mast-tools{gap:5px}
- .mast .nav{gap:5px}
-}
-@media(max-width:365px){
- .mast-tools .customer-access .icon{display:none}
- .mast .brand img{width:clamp(88px,27.8vw,102px)}
-}
-
 /* Calendário da cooperativa */
 .season-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;animation:seasonIn .48s both}
 @keyframes seasonIn{from{opacity:0}to{opacity:1}}
@@ -1094,26 +1048,11 @@ const [occasion, accent] = calendar[month-1];
 // A trilha é decodificada uma vez. O gesto do visitante libera o áudio
 // imediatamente, mesmo que a transferência do MP3 ainda esteja em andamento.
 function setupMusic() {
-  const button=document.querySelector('.music-toggle');
-  if(!button)return;
-  const key='coopex:music', url='/trilhas/'+months[month-1]+'.mp3';
+  const url='/trilhas/'+months[month-1]+'.mp3';
   const Context=window.AudioContext||window.webkitAudioContext;
-  const labels={ready:'Ouvir música',loading:'Carregando',playing:'Silenciar',off:'Ativar música',error:'Tentar de novo'};
-  const caption=button.querySelector('span');
-  let enabled=true, leaving=false, loading=false, confirmed=false;
+  let leaving=false, loading=false, confirmed=false;
   let ctx, gain, meter, decoded, node, native, check, position=0, start=0;
-  try {enabled=localStorage.getItem(key)!=='off';} catch {}
-  const allowed=()=>enabled && !leaving && !document.hidden && customer.hidden && !document.querySelector('dialog[open]');
-  function status(mode){
-    if(button.dataset.state===mode)return;
-    button.dataset.state=mode;
-    button.setAttribute('aria-pressed',String(mode==='playing'));
-    button.setAttribute('aria-busy',String(mode==='loading'));
-    const text=labels[mode];
-    button.title=(mode==='playing'?'Silenciar música':mode==='error'?'Tentar tocar a música novamente':text)+' · '+occasion;
-    button.setAttribute('aria-label',button.title);
-    if(caption)caption.textContent=text;
-  }
+  const allowed=()=>!leaving && !document.hidden;
   function stop(){
     clearTimeout(check);
     confirmed=false;
@@ -1125,27 +1064,19 @@ function setupMusic() {
     }
     if(native)native.pause();
     if(ctx && ctx.state==='running')ctx.suspend().catch(()=>{});
-    status(enabled?'ready':'off');
   }
   // Alternativa nativa para navegadores sem Web Audio ou em caso de falha de decodificação.
   function playNative(){
-    if(!allowed())return;
+    if(!allowed()||!window.Audio)return;
     if(!native){
-      if(!window.Audio){status('error');return;}
-      native=new Audio();
+      native=new Audio(url);
       native.loop=true;
       native.preload='auto';
-      native.addEventListener('playing',()=>{if(allowed() && !native.paused)status('playing');else stop();});
-      native.addEventListener('waiting',()=>{if(allowed())status('loading');});
-      native.addEventListener('error',()=>{if(allowed())status('error');});
-      native.src=url;
+      native.addEventListener('playing',()=>{if(!allowed())native.pause();});
     }
     if(!native.paused && !native.error)return;
     if(native.error)native.load();
-    status('loading');
-    native.play()?.catch(e=>{
-      if(allowed() && e.name!=='AbortError')status(e.name==='NotAllowedError'?'ready':'error');
-    });
+    native.play()?.catch(()=>{ /* Aguarda a próxima interação. */ });
   }
   function fallback(){
     stop();
@@ -1154,9 +1085,7 @@ function setupMusic() {
     playNative();
   }
   function startBuffer(){
-    if(!allowed() || !ctx || native)return;
-    if(ctx.state!=='running'){status('ready');return;}
-    if(!decoded){status('loading');return;}
+    if(!allowed() || !ctx || native || ctx.state!=='running' || !decoded)return;
     if(!node){
       node=ctx.createBufferSource();
       node.buffer=decoded;
@@ -1169,9 +1098,8 @@ function setupMusic() {
       gain.gain.linearRampToValueAtTime(1.9,start+.055);
       node.start(0,position);
     }
-    if(confirmed){status('playing');return;}
+    if(confirmed)return;
     // Confirma o sinal após o ganho. A verificação termina no primeiro trecho audível.
-    status('loading');
     clearTimeout(check);
     const samples=new Float32Array(meter.fftSize);
     const since=performance.now();
@@ -1180,7 +1108,6 @@ function setupMusic() {
       meter.getFloatTimeDomainData(samples);
       if(samples.some(s=>Math.abs(s)>.0005)){
         confirmed=true;
-        status('playing');
       }else if(performance.now()-since>4700)fallback();
       else check=setTimeout(verify,55);
     }
@@ -1223,32 +1150,24 @@ function setupMusic() {
       }catch{fallback();return;}
     }
     if(ctx.state!=='running'){
-      status('ready');
       // Chamada síncrona dentro do clique ou toque, antes de qualquer espera de rede.
-      ctx.resume().then(startBuffer).catch(()=>{if(allowed()&&!native)status('ready');});
+      ctx.resume().then(startBuffer).catch(()=>{ /* O navegador pode exigir um gesto. */ });
     }
     loadTrack();
     startBuffer();
   }
+  // Sem controles visuais. Uma única faixa continua durante a navegação interna.
   function interaction(e){
-    if(!enabled||button.dataset.state!=='ready'||!e.isTrusted||button.contains(e.target)||e.ctrlKey||e.altKey||e.metaKey)return;
-    if(e.type==='keydown'&&(e.repeat||!['Enter',' '].includes(e.key)))return;
-    sync();
+    if(!e.isTrusted || !allowed() || e.ctrlKey || e.metaKey || e.altKey || e.repeat)return;
+    if(e.type==='keydown' && ['Escape','Shift','Alt','Control','Meta'].includes(e.key))return;
+    if(native ? native.paused || native.error : ctx?.state!=='running')sync();
   }
-  button.addEventListener('click',()=>{
-    enabled=button.dataset.state!=='playing';
-    try {localStorage.setItem(key,enabled?'on':'off');} catch {}
-    sync();
-  });
-  document.addEventListener('click',interaction);
-  document.addEventListener('keydown',interaction);
+  for(const event of ['pointerup','click','keydown']){
+    document.addEventListener(event,interaction,{capture:true,passive:true});
+  }
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('pagehide',()=>{leaving=true;stop();});
   window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;sync();}});
-  window.addEventListener('storage',e=>{if(e.key===key){enabled=e.newValue!=='off';sync();}});
-  const watcher=new MutationObserver(sync);
-  watcher.observe(customer,{attributes:true,attributeFilter:['hidden']});
-  for(const d of document.querySelectorAll('dialog'))watcher.observe(d,{attributes:true,attributeFilter:['open']});
   sync();
 }
 setupMusic();
