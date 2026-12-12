@@ -655,6 +655,40 @@ dialog[open] details[open] summary:after{content:"−"}
  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
 
+/* Trilha do calendário. O controle acompanha o menu, inclusive após a rolagem. */
+.mast-tools{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.customer-embedded .mast-tools{display:none}
+.music-toggle{display:grid;place-items:center;width:42px;height:42px;color:var(--blue);background:#eff6ff;border-radius:50%;border:1px solid #d8e8fb;flex:none}
+.music-toggle .icon{width:20px;height:20px}
+.music-toggle:hover,.music-toggle:focus-visible{background:#e0efff;border-color:#a5caff}
+.music-toggle[aria-pressed=true] .muted,.music-toggle[aria-pressed=false] .waves{display:none}
+.music-toggle[aria-pressed=false]{background:transparent;color:#355583}
+.music-toggle[aria-pressed=false]:hover{background:#eff6ff}
+@media(min-width:1051px) and (max-width:1220px){
+ .mast .nav{gap:13px}
+ .mast-tools{gap:9px}
+ #mainNavigation{gap:1.62vw}
+ .mast-tools .customer-access{padding-inline:13px}
+}
+@media(max-width:1050px){
+ .mast-tools{margin-left:auto;gap:10px}
+}
+@media(max-width:470px){
+ .mast-tools{gap:7px}
+ .music-toggle{width:40px;height:40px}
+ .mast-tools .customer-access{padding-inline:10px}
+ .mast .nav{gap:7px}
+}
+@media(max-width:385px){
+ .mast-tools .customer-access{padding-inline:8px}
+ .mast-tools{gap:5px}
+ .mast .nav{gap:5px}
+}
+@media(max-width:365px){
+ .mast-tools .customer-access .icon{display:none}
+ .mast .brand img{width:clamp(88px,27.8vw,102px)}
+}
+
 /* Calendário da cooperativa */
 .season-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;animation:seasonIn .48s both}
 @keyframes seasonIn{from{opacity:0}to{opacity:1}}
@@ -992,7 +1026,8 @@ document.getElementById('site-contact-form').addEventListener('submit', async fu
 
 (()=>{const header=document.querySelector('.site-footer'),wrap=header?.querySelector('a.somos-wrap');if(!wrap||!header)return;
 // A prévia vale apenas para esta URL e não altera o calendário dos visitantes.
-const previewMonth=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'].indexOf(new URLSearchParams(location.search).get('tema'))+1;
+const months=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const previewMonth=months.indexOf(new URLSearchParams(location.search).get('tema'))+1;
 const month=previewMonth||Number(new Intl.DateTimeFormat('en-US',{month:'numeric',timeZone:'America/Fortaleza'}).format(new Date()));
 const svg=(body,view='0 0 100 100')=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+view+'" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="sg" x2=".7" y2="1"><stop stop-color="#ffe291"/><stop offset="1" stop-color="#bd7815"/></linearGradient><linearGradient id="sr" x2="1" y2="1"><stop stop-color="#ff7562"/><stop offset=".55" stop-color="#da223b"/><stop offset="1" stop-color="#841329"/></linearGradient><linearGradient id="st" x2="1" y2="1"><stop stop-color="#4d9d56"/><stop offset="1" stop-color="#104b31"/></linearGradient><radialGradient id="orn" cx="28%" cy="20%" r="80%"><stop stop-color="#fff4d2"/><stop offset=".23" stop-color="#ed7469"/><stop offset=".62" stop-color="#b71b2d"/><stop offset="1" stop-color="#590a18"/></radialGradient><radialGradient id="gold" cx="28%" cy="20%" r="85%"><stop stop-color="#fffce2"/><stop offset=".32" stop-color="#ffe18a"/><stop offset=".7" stop-color="#c68a22"/><stop offset="1" stop-color="#805018"/></radialGradient><radialGradient id="flame" cx="50%" cy="85%" r="85%"><stop stop-color="#fffbd1"/><stop offset=".3" stop-color="#ffd04b"/><stop offset=".65" stop-color="#f77818"/><stop offset="1" stop-color="#9d2a0b"/></radialGradient><linearGradient id="pine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#719252"/><stop offset=".35" stop-color="#365b2d"/><stop offset=".7" stop-color="#173d2a"/><stop offset="1" stop-color="#09251c"/></linearGradient><linearGradient id="wood"><stop stop-color="#43291b"/><stop offset=".35" stop-color="#b07842"/><stop offset=".65" stop-color="#754526"/><stop offset="1" stop-color="#3b2318"/></linearGradient><filter id="soft"><feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#172b3a" flood-opacity=".28"/></filter><filter id="glow"><feGaussianBlur stdDeviation="1.5"/></filter></defs>'+body+'</svg>';
 const star=(x,y,r=8)=>'<path transform="translate('+x+' '+y+') scale('+r/10+')" d="M0 -10L3 -3 10 -3 5 2 6 9 0 5 -6 9 -5 2 -10 -3 -3 -3Z" fill="url(#gold)" stroke="#d89c28" stroke-width=".6"/>';
@@ -1038,6 +1073,77 @@ const calendar = [
   ['Mês das Crianças', '#ffca87'], ['Novembro Azul', '#88caff'], ['Feliz Natal', '#f4d38b']
 ];
 const [occasion, accent] = calendar[month-1];
+// Uma única faixa por mês. A navegação entre abas preserva a posição da música.
+function setupMusic() {
+  const button=document.querySelector('.music-toggle');
+  if(!button)return;
+  if(!window.Audio){button.hidden=true;return;}
+  const song=new Audio();
+  if(!song.canPlayType('audio/mpeg')){button.hidden=true;return;}
+  const key='coopex:music';
+  let enabled=true, waiting=false, leaving=false, attempt=0;
+  try {enabled=localStorage.getItem(key)!=='off';} catch {}
+  // O volume de fundo já está na mixagem, inclusive em dispositivos com volume físico.
+  song.preload='none';
+  song.loop=true;
+  const available=()=>enabled && !leaving && !document.hidden && customer.hidden && !document.querySelector('dialog[open]');
+  function display() {
+    const playing=!song.paused && !song.error && available();
+    const action=playing?'Silenciar música':song.error?'Tentar tocar novamente':'Ativar música';
+    button.setAttribute('aria-pressed',String(playing));
+    button.title=action+' · '+occasion;
+    button.setAttribute('aria-label',button.title);
+  }
+  function sync() {
+    if(!available()){
+      attempt++;
+      waiting=false;
+      song.pause();
+      display();
+      return;
+    }
+    if(!song.paused && !song.error)return;
+    if(!song.hasAttribute('src'))song.src='/trilhas/'+months[month-1]+'.mp3';
+    else if(song.error)song.load();
+    const token=++attempt;
+    waiting=false;
+    // Alguns navegadores exigem um gesto antes de liberar áudio com som.
+    const rejected=error=>{
+      if(token!==attempt)return;
+      waiting=available() && error?.name==='NotAllowedError';
+      display();
+    };
+    try {
+      const started=song.play();
+      if(started)started.catch(rejected);
+      display();
+    } catch(error){rejected(error);}
+  }
+  function interaction(e){
+    if(!waiting || !e.isTrusted || button.contains(e.target) || e.ctrlKey || e.altKey || e.metaKey)return;
+    if(e.type==='keydown' && (e.repeat || !['Enter',' '].includes(e.key)))return;
+    sync();
+  }
+  button.addEventListener('click',()=>{
+    enabled=song.paused || !!song.error;
+    try {localStorage.setItem(key,enabled?'on':'off');} catch {}
+    sync();
+  });
+  for(const event of ['playing','pause','error'])song.addEventListener(event,display);
+  document.addEventListener('click',interaction);
+  document.addEventListener('keydown',interaction);
+  document.addEventListener('visibilitychange',sync);
+  window.addEventListener('pagehide',()=>{leaving=true;sync();});
+  window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;sync();}});
+  window.addEventListener('storage',e=>{if(e.key===key){enabled=e.newValue!=='off';sync();}});
+  const watcher=new MutationObserver(sync);
+  watcher.observe(customer,{attributes:true,attributeFilter:['hidden']});
+  for(const d of document.querySelectorAll('dialog'))watcher.observe(d,{attributes:true,attributeFilter:['open']});
+  display();
+  sync();
+}
+setupMusic();
+
 header.style.setProperty('--season', accent);
 const greeting = document.createElement('span');
 greeting.className = 'season-label';

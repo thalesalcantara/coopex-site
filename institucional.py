@@ -96,7 +96,16 @@ INDEX = r'''<!doctype html>
         <a href="/{{ '' if key == 'inicio' else key }}" data-page="{{ key }}"{% if pagina == key %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
-      <a class="customer-access btn" href="{{ client }}" data-customer>{{ icon('UserRound') }}Área do Cliente</a>
+      <div class="mast-tools">
+        <button class="music-toggle" type="button" aria-label="Ativar música" aria-pressed="false" title="Ativar música">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3z"/>
+            <path class="waves" d="M15.7 8.4a5.2 5.2 0 0 1 0 7.2M18.6 5.5a9.3 9.3 0 0 1 0 13"/>
+            <path class="muted" d="m16.5 9.5 5 5m0-5-5 5"/>
+          </svg>
+        </button>
+        <a class="customer-access btn" href="{{ client }}" data-customer>{{ icon('UserRound') }}Área do Cliente</a>
+      </div>
       <div class="client-tools">
         <button type="button" class="text-link" id="back-to-site">{{ icon('ArrowLeft') }}Voltar ao site</button>
         <a class="text-link" href="{{ client }}" target="_blank" rel="noopener" aria-label="Abrir Área do Cliente em nova aba" title="Abrir em nova aba"><span>Abrir em nova aba</span> {{ icon('ExternalLink') }}</a>
