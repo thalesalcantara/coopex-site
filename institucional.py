@@ -97,12 +97,14 @@ INDEX = r'''<!doctype html>
         {% endfor %}
       </nav>
       <div class="mast-tools">
-        <button class="music-toggle" type="button" aria-label="Ativar música" aria-pressed="false" title="Ativar música">
+        <button class="music-toggle" type="button" aria-label="Ouvir música" aria-pressed="false" title="Ouvir música">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 9h4l5-4v14l-5-4H3z"/>
-            <path class="waves" d="M15.7 8.4a5.2 5.2 0 0 1 0 7.2M18.6 5.5a9.3 9.3 0 0 1 0 13"/>
-            <path class="muted" d="m16.5 9.5 5 5m0-5-5 5"/>
+            <path class="play" fill="currentColor" stroke="none" d="M6 4.75a1.7 1.7 0 0 1 2.55-1.48l12.35 7.24a1.72 1.72 0 0 1 0 2.98L8.55 20.73A1.7 1.7 0 0 1 6 19.25Z"/>
+            <g class="waves"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></g>
+            <path class="muted" d="M3 9h4l5-4v14l-5-4H3z M16.5 9.5l5 5m0-5-5 5"/>
+            <path class="spin" d="M21 12a9 9 0 1 1-9-9"/>
           </svg>
+          <span>Ouvir música</span>
         </button>
         <a class="customer-access btn" href="{{ client }}" data-customer>{{ icon('UserRound') }}Área do Cliente</a>
       </div>

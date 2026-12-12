@@ -658,12 +658,24 @@ dialog[open] details[open] summary:after{content:"−"}
 /* Trilha do calendário. O controle acompanha o menu, inclusive após a rolagem. */
 .mast-tools{display:flex;align-items:center;gap:12px;flex-shrink:0}
 .customer-embedded .mast-tools{display:none}
-.music-toggle{display:grid;place-items:center;width:42px;height:42px;color:var(--blue);background:#eff6ff;border-radius:50%;border:1px solid #d8e8fb;flex:none}
-.music-toggle .icon{width:20px;height:20px}
+.music-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:42px;height:42px;color:var(--blue);background:#eff6ff;border-radius:50%;border:1px solid #d8e8fb;flex:none;font-size:13px;font-weight:710;white-space:nowrap}
+.music-toggle .icon{width:19px;height:19px}
 .music-toggle:hover,.music-toggle:focus-visible{background:#e0efff;border-color:#a5caff}
-.music-toggle[aria-pressed=true] .muted,.music-toggle[aria-pressed=false] .waves{display:none}
-.music-toggle[aria-pressed=false]{background:transparent;color:#355583}
-.music-toggle[aria-pressed=false]:hover{background:#eff6ff}
+.music-toggle span,.music-toggle :is(.muted,.waves,.spin),.music-toggle:is([data-state=playing],[data-state=off],[data-state=loading]) .play{display:none}
+.music-toggle[data-state=playing] .waves,.music-toggle[data-state=off] .muted,.music-toggle[data-state=loading] .spin{display:block}
+.music-toggle[data-state=off]{color:#365579;background:#fff}
+.music-toggle[data-state=error]{color:#973910;background:#fff4ec}
+@media(prefers-reduced-motion:no-preference){
+ .music-toggle .spin{transform-origin:center;animation:music-load .82s linear infinite}
+ @keyframes music-load{to{transform:rotate(360deg)}}
+}
+@media(min-width:1151px),(min-width:540px) and (max-width:1050px){
+ .music-toggle{border-radius:11px;width:143px;height:44px}
+ .music-toggle span{display:inline}
+}
+@media(min-width:1500px){
+ .music-toggle{height:48px;width:154px;font-size:14px}
+}
 @media(min-width:1051px) and (max-width:1220px){
  .mast .nav{gap:13px}
  .mast-tools{gap:9px}
@@ -758,7 +770,13 @@ function mostrarPagina(id, push = true) {
   document.body.classList.toggle('customer-embedded', embedded);
   const cta = document.querySelector('.customer-access');
   if (embedded) {
-    if (!frame.hasAttribute('src')) frame.src = frame.dataset.src;
+    // A primeira navegação do iframe não deve exigir dois toques para
+    // voltar à página e retomar a música no WebKit.
+    if (!frame.dataset.loaded) {
+      try { frame.contentWindow.location.replace(frame.dataset.src); }
+      catch { frame.src=frame.dataset.src; }
+      frame.dataset.loaded='1';
+    }
     cta.setAttribute('aria-current','page');
   } else {
     cta.removeAttribute('aria-current');
@@ -1073,96 +1091,164 @@ const calendar = [
   ['Mês das Crianças', '#ffca87'], ['Novembro Azul', '#88caff'], ['Feliz Natal', '#f4d38b']
 ];
 const [occasion, accent] = calendar[month-1];
-// Uma única faixa por mês. A navegação entre abas preserva a posição da música.
+// A trilha é decodificada uma vez. O gesto do visitante libera o áudio
+// imediatamente, mesmo que a transferência do MP3 ainda esteja em andamento.
 function setupMusic() {
   const button=document.querySelector('.music-toggle');
   if(!button)return;
-  if(!window.Audio){button.hidden=true;return;}
-  const song=new Audio();
-  if(!song.canPlayType('audio/mpeg')){button.hidden=true;return;}
-  const key='coopex:music';
-  const url='/trilhas/'+months[month-1]+'.mp3';
-  // A hospedagem estática responde com o arquivo inteiro. No WebKit o próprio
-  // navegador pode ler trechos da faixa local mesmo sem suporte a Range na origem.
-  const apple=/Apple/.test(navigator.vendor)||/iPhone|iPad|iPod/.test(navigator.userAgent);
-  let source=apple?'':url, loading=false;
-  async function loadTrack(){
-    if(loading)return;
-    loading=true;
-    try {
-      const response=await fetch(url);
-      if(!response.ok)throw new Error('Trilha indisponível');
-      const file=await response.blob();
-      if(!file.size)throw new Error('Trilha vazia');
-      source=URL.createObjectURL(file);
-    } catch {source=url;}
-    loading=false;
-    sync();
-  }
-  let enabled=true, waiting=false, leaving=false, attempt=0;
+  const key='coopex:music', url='/trilhas/'+months[month-1]+'.mp3';
+  const Context=window.AudioContext||window.webkitAudioContext;
+  const labels={ready:'Ouvir música',loading:'Carregando',playing:'Silenciar',off:'Ativar música',error:'Tentar de novo'};
+  const caption=button.querySelector('span');
+  let enabled=true, leaving=false, loading=false, confirmed=false;
+  let ctx, gain, meter, decoded, node, native, check, position=0, start=0;
   try {enabled=localStorage.getItem(key)!=='off';} catch {}
-  // O volume de fundo já está na mixagem, inclusive em dispositivos com volume físico.
-  song.preload='none';
-  song.loop=true;
-  const available=()=>enabled && !leaving && !document.hidden && customer.hidden && !document.querySelector('dialog[open]');
-  function display() {
-    const playing=!song.paused && !song.error && available();
-    const action=playing?'Silenciar música':song.error?'Tentar tocar novamente':'Ativar música';
-    button.setAttribute('aria-pressed',String(playing));
-    button.title=action+' · '+occasion;
+  const allowed=()=>enabled && !leaving && !document.hidden && customer.hidden && !document.querySelector('dialog[open]');
+  function status(mode){
+    if(button.dataset.state===mode)return;
+    button.dataset.state=mode;
+    button.setAttribute('aria-pressed',String(mode==='playing'));
+    button.setAttribute('aria-busy',String(mode==='loading'));
+    const text=labels[mode];
+    button.title=(mode==='playing'?'Silenciar música':mode==='error'?'Tentar tocar a música novamente':text)+' · '+occasion;
     button.setAttribute('aria-label',button.title);
+    if(caption)caption.textContent=text;
   }
-  function sync() {
-    if(!available()){
-      attempt++;
-      waiting=false;
-      song.pause();
-      display();
-      return;
+  function stop(){
+    clearTimeout(check);
+    confirmed=false;
+    if(node){
+      position=(position+Math.max(0,ctx.currentTime-start))%decoded.duration;
+      node.stop();
+      node.disconnect();
+      node=null;
     }
-    if(!song.paused && !song.error)return;
-    if(!source){loadTrack();return;}
-    if(!song.hasAttribute('src'))song.src=source;
-    else if(song.error)song.load();
-    const token=++attempt;
-    waiting=false;
-    // Alguns navegadores exigem um gesto antes de liberar áudio com som.
-    const rejected=error=>{
-      if(token!==attempt)return;
-      waiting=available() && error?.name==='NotAllowedError';
-      display();
-    };
-    try {
-      const started=song.play();
-      if(started)started.catch(rejected);
-      display();
-    } catch(error){rejected(error);}
+    if(native)native.pause();
+    if(ctx && ctx.state==='running')ctx.suspend().catch(()=>{});
+    status(enabled?'ready':'off');
+  }
+  // Alternativa nativa para navegadores sem Web Audio ou em caso de falha de decodificação.
+  function playNative(){
+    if(!allowed())return;
+    if(!native){
+      if(!window.Audio){status('error');return;}
+      native=new Audio();
+      native.loop=true;
+      native.preload='auto';
+      native.addEventListener('playing',()=>{if(allowed() && !native.paused)status('playing');else stop();});
+      native.addEventListener('waiting',()=>{if(allowed())status('loading');});
+      native.addEventListener('error',()=>{if(allowed())status('error');});
+      native.src=url;
+    }
+    if(!native.paused && !native.error)return;
+    if(native.error)native.load();
+    status('loading');
+    native.play()?.catch(e=>{
+      if(allowed() && e.name!=='AbortError')status(e.name==='NotAllowedError'?'ready':'error');
+    });
+  }
+  function fallback(){
+    stop();
+    if(ctx){ctx.onstatechange=null;ctx.close().catch(()=>{});ctx=null;}
+    decoded=null;
+    playNative();
+  }
+  function startBuffer(){
+    if(!allowed() || !ctx || native)return;
+    if(ctx.state!=='running'){status('ready');return;}
+    if(!decoded){status('loading');return;}
+    if(!node){
+      node=ctx.createBufferSource();
+      node.buffer=decoded;
+      node.loop=true;
+      node.connect(gain);
+      start=ctx.currentTime;
+      gain.gain.cancelScheduledValues(start);
+      gain.gain.setValueAtTime(0,start);
+      // +5,6 dB, com margem de pico nas 12 faixas.
+      gain.gain.linearRampToValueAtTime(1.9,start+.055);
+      node.start(0,position);
+    }
+    if(confirmed){status('playing');return;}
+    // Confirma o sinal após o ganho. A verificação termina no primeiro trecho audível.
+    status('loading');
+    clearTimeout(check);
+    const samples=new Float32Array(meter.fftSize);
+    const since=performance.now();
+    function verify(){
+      if(!node||!allowed()||ctx.state!=='running')return;
+      meter.getFloatTimeDomainData(samples);
+      if(samples.some(s=>Math.abs(s)>.0005)){
+        confirmed=true;
+        status('playing');
+      }else if(performance.now()-since>4700)fallback();
+      else check=setTimeout(verify,55);
+    }
+    verify();
+  }
+  async function loadTrack(){
+    if(loading||decoded||native)return;
+    loading=true;
+    const engine=ctx;
+    const controller=new AbortController();
+    const limit=setTimeout(()=>controller.abort(),16000);
+    try{
+      const response=await fetch(url,{signal:controller.signal});
+      if(!response.ok)throw new Error('Faixa indisponível');
+      const data=await response.arrayBuffer();
+      if(ctx!==engine)return;
+      decoded=await engine.decodeAudioData(data);
+      if(!decoded?.duration)throw new Error('Faixa inválida');
+      startBuffer();
+    }catch{if(ctx===engine)fallback();}
+    finally{clearTimeout(limit);loading=false;}
+  }
+  function sync(){
+    if(!allowed()){stop();return;}
+    if(native||!Context){playNative();return;}
+    if(!ctx){
+      try{
+        ctx=new Context();
+        gain=ctx.createGain();
+        meter=ctx.createAnalyser();
+        meter.fftSize=1024;
+        gain.connect(meter);
+        meter.connect(ctx.destination);
+        ctx.onstatechange=()=>{
+          if(!ctx)return;
+          if(!allowed()){if(ctx.state==='running')stop();return;}
+          if(ctx.state==='closed'){fallback();return;}
+          startBuffer();
+        };
+      }catch{fallback();return;}
+    }
+    if(ctx.state!=='running'){
+      status('ready');
+      // Chamada síncrona dentro do clique ou toque, antes de qualquer espera de rede.
+      ctx.resume().then(startBuffer).catch(()=>{if(allowed()&&!native)status('ready');});
+    }
+    loadTrack();
+    startBuffer();
   }
   function interaction(e){
-    if(!waiting || !e.isTrusted || button.contains(e.target) || e.ctrlKey || e.altKey || e.metaKey)return;
-    if(e.type==='keydown' && (e.repeat || !['Enter',' '].includes(e.key)))return;
+    if(!enabled||button.dataset.state!=='ready'||!e.isTrusted||button.contains(e.target)||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.type==='keydown'&&(e.repeat||!['Enter',' '].includes(e.key)))return;
     sync();
   }
   button.addEventListener('click',()=>{
-    enabled=song.paused || !!song.error;
+    enabled=button.dataset.state!=='playing';
     try {localStorage.setItem(key,enabled?'on':'off');} catch {}
     sync();
   });
-  for(const event of ['playing','pause','error'])song.addEventListener(event,display);
   document.addEventListener('click',interaction);
   document.addEventListener('keydown',interaction);
   document.addEventListener('visibilitychange',sync);
-  window.addEventListener('pagehide',e=>{
-    leaving=true;
-    sync();
-    if(!e.persisted && source.startsWith('blob:'))URL.revokeObjectURL(source);
-  });
+  window.addEventListener('pagehide',()=>{leaving=true;stop();});
   window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;sync();}});
   window.addEventListener('storage',e=>{if(e.key===key){enabled=e.newValue!=='off';sync();}});
   const watcher=new MutationObserver(sync);
   watcher.observe(customer,{attributes:true,attributeFilter:['hidden']});
   for(const d of document.querySelectorAll('dialog'))watcher.observe(d,{attributes:true,attributeFilter:['open']});
-  display();
   sync();
 }
 setupMusic();
