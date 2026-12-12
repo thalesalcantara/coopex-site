@@ -1081,6 +1081,24 @@ function setupMusic() {
   const song=new Audio();
   if(!song.canPlayType('audio/mpeg')){button.hidden=true;return;}
   const key='coopex:music';
+  const url='/trilhas/'+months[month-1]+'.mp3';
+  // A hospedagem estática responde com o arquivo inteiro. No WebKit o próprio
+  // navegador pode ler trechos da faixa local mesmo sem suporte a Range na origem.
+  const apple=/Apple/.test(navigator.vendor)||/iPhone|iPad|iPod/.test(navigator.userAgent);
+  let source=apple?'':url, loading=false;
+  async function loadTrack(){
+    if(loading)return;
+    loading=true;
+    try {
+      const response=await fetch(url);
+      if(!response.ok)throw new Error('Trilha indisponível');
+      const file=await response.blob();
+      if(!file.size)throw new Error('Trilha vazia');
+      source=URL.createObjectURL(file);
+    } catch {source=url;}
+    loading=false;
+    sync();
+  }
   let enabled=true, waiting=false, leaving=false, attempt=0;
   try {enabled=localStorage.getItem(key)!=='off';} catch {}
   // O volume de fundo já está na mixagem, inclusive em dispositivos com volume físico.
@@ -1103,7 +1121,8 @@ function setupMusic() {
       return;
     }
     if(!song.paused && !song.error)return;
-    if(!song.hasAttribute('src'))song.src='/trilhas/'+months[month-1]+'.mp3';
+    if(!source){loadTrack();return;}
+    if(!song.hasAttribute('src'))song.src=source;
     else if(song.error)song.load();
     const token=++attempt;
     waiting=false;
@@ -1133,7 +1152,11 @@ function setupMusic() {
   document.addEventListener('click',interaction);
   document.addEventListener('keydown',interaction);
   document.addEventListener('visibilitychange',sync);
-  window.addEventListener('pagehide',()=>{leaving=true;sync();});
+  window.addEventListener('pagehide',e=>{
+    leaving=true;
+    sync();
+    if(!e.persisted && source.startsWith('blob:'))URL.revokeObjectURL(source);
+  });
   window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;sync();}});
   window.addEventListener('storage',e=>{if(e.key===key){enabled=e.newValue!=='off';sync();}});
   const watcher=new MutationObserver(sync);
