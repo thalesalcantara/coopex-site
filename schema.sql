@@ -95,3 +95,13 @@ CREATE TABLE IF NOT EXISTS file_chunk (
 );
 
 CREATE INDEX IF NOT EXISTS idx_file_chunk_file_parte ON file_chunk (file_id, parte);
+
+CREATE TABLE IF NOT EXISTS app_interessado (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    consentimento INTEGER NOT NULL DEFAULT 1,
+    origem TEXT NOT NULL DEFAULT 'site',
+    criado_em TEXT,
+    avisado_em TEXT
+);
