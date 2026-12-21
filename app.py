@@ -2480,6 +2480,9 @@ def area_cliente_publica():
     return Response(html,mimetype='text/html',headers={'Cache-Control':'no-store','Permissions-Policy':'geolocation=(self "https://www.financeiro.coopexentregas.com.br" "https://financeiro.coopexentregas.com.br"), clipboard-write=(self "https://www.financeiro.coopexentregas.com.br" "https://financeiro.coopexentregas.com.br")'})
 
 
+from faixa_app import instalar_faixa_app
+instalar_faixa_app(app, _db_run, _rows, _one, _site_send_email, login_required, agora_utc_iso, _env)
+
 from card_premium import instalar as instalar_card_premium
 def _card_premium_upload(arq, tipo):
     # Restrict formats and reuse verified R2 storage; no new finance dependency.
