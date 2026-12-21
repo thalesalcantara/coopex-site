@@ -1,4 +1,4 @@
-"""Faixa do aplicativo COOPEX (em breve) + lista de interessados.
+"""Faixa do aplicativo COOPEX Clientes + lista de interessados.
 
 Módulo isolado: remover a chamada ``instalar_faixa_app`` em app.py desliga
 tudo (faixa, página /app e cadastro) sem tocar no restante do site.
@@ -9,8 +9,11 @@ tudo (faixa, página /app e cadastro) sem tocar no restante do site.
 - A lista só é visível no painel administrativo (login existente), com
   exportação CSV e disparo único de lançamento (um e-mail em cópia oculta
   para todos, em lotes), marcando quem já foi avisado.
-- Os botões das lojas mostram "em construção" enquanto o app do CLIENTE
-  não for publicado. Não apontam para o app do cooperado.
+- App do CLIENTE já publicado na Google Play (COOPEX Clientes,
+  com.coopex.cliente): o botão Play baixa de verdade e o QR (/app) manda
+  Android direto para a loja. Na App Store ainda não tem: o botão Apple
+  mostra "em construção, em breve, fique atento" e o "Quero ser avisado"
+  guarda quem é iPhone na lista. Nunca aponta para o app do cooperado.
 """
 
 import csv
@@ -21,8 +24,8 @@ import re
 
 from flask import Response, jsonify, redirect, request
 
-# Preencher SOMENTE quando o app do cliente for publicado nas lojas.
-PLAY_STORE_URL = ""
+# App do cliente publicado na Google Play; App Store ainda em construção.
+PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.coopex.cliente"
 APP_STORE_URL = ""
 
 _QR_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAXIAAAFyAQAAAADAX2ykAAACh0lEQVR4nO2bTYrjMBCF3xsJvLShD5CjyDdr5kh9A/sofYAGaS/zZiH5J2kyoRnHxENpkTjWt3hQlFR/ofCTNf76EQ4Yb7zxxhtvvPH3eNblwR4AkDzYJ7J8kGTdeE39xj/ggyQp1pfsAeh35wTASZJ0zT9bj/E78b5+pw4IH4BGAhovGQzxDUICCLh8kB7j9+X9zW8GAQxx8ihG/jhWj/H78rf2FTB5jAQATF5Ix+ox/jl8K2lY3obopCFV40vKt/yz9Ri/Kz+SJDuAfWpKLMX36MQeUwmfj9Vj/E58cdHbIuXYOWjsHHS792r6jX+wSvITIqABgBSdNMBVs5aTus01hRpeTb/xD9Y2uW3z9l2IMxMkmX1PyRdbltAqxFrQqE+thKCM4t0y+56Q3/pvtaXTelIXnzb/PS1f/fL6kK6+uj7NRUqz71n5RBbTDsmD7CYCydeNECfrL5yZJy/aFDQQPhuxbzPISwb7o/UYvxc/x8qS1qO5lLPWIDooW3x1Tn7JhdxyzW4DqhJEb+7kV9Nv/IO1xlca2qUJ3GZomPOjGk6bfU/LswdQpzbajLXTX+7kmhgfp8f4vfi5/pw6IHyfld229g/RY/y+/CbXnX/ORzOWIjQs/z05H2K1IMlGJfUNcWINsmD570n5cj7P3V2XgfaLQhshIHsgvWWg/fI6Ro/xT+GDltA5efA9TgRSo7WnxP5IPcbvzKc64Vxv4tQI4yWXwQ6Ez2ae3nlV/cbfWdsy1dIwqhsZc33D+kf/DV+K0E4Y2UgDJkqf/j7/bD3G/wu/qT/X0Zx2afcvNenB6pNn5atj1oFnB6Kdrmoew/WA3avpN/7vi/b/buONN954440/nP8D9onYj3V9HcUAAAAASUVORK5CYII="
@@ -40,7 +43,7 @@ def validar_interesse(nome, email, consentimento):
     if not _EMAIL_RE.fullmatch(email):
         return "Informe um e-mail válido."
     if str(consentimento).lower() not in ("1", "true", "sim", "on"):
-        return "Marque a autorização para receber o aviso do lançamento."
+        return "Marque a autorização para receber o aviso quando o app chegar ao iPhone."
     return None
 
 
@@ -52,7 +55,7 @@ def _formulario_html(origem):
   <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0">
   <label class="cfa-consent"><input type="checkbox" name="consentimento" value="1" required>
     Autorizo a COOPEX a guardar meu nome e e-mail e me avisar uma única vez
-    quando o aplicativo para clientes for lançado.</label>
+    quando o aplicativo para clientes estiver disponível para o meu aparelho.</label>
   <button type="submit" class="cfa-principal">Quero ser avisado</button>
   <p class="cfa-msg" role="status" aria-live="polite"></p>
 </form>""".replace("__ORIGEM__", origem)
@@ -122,14 +125,14 @@ __FORM_CSS__
 @media(max-width:640px){#coopex-faixa-app .cfa-qr{display:none}#coopex-faixa-app .cfa-txt h2{font-size:17px}#coopex-faixa-app .cfa-logo img{height:38px}}
 @media(prefers-reduced-motion:reduce){#coopex-faixa-app{transition:none}}
 </style>
-<div id="coopex-faixa-app" role="region" aria-label="Aplicativo COOPEX em breve" hidden>
+<div id="coopex-faixa-app" role="region" aria-label="Aplicativo COOPEX Clientes" hidden>
   <button type="button" class="cfa-fechar" id="cfa-fechar" aria-label="Fechar aviso do aplicativo">✕</button>
-  <div class="cfa-logo"><span class="cfa-selo">EM BREVE</span><img src="__LOGO__" alt="COOPEX entregas" width="140" height="46"></div>
+  <div class="cfa-logo"><span class="cfa-selo">NOVO</span><img src="__LOGO__" alt="COOPEX entregas" width="140" height="46"></div>
   <div class="cfa-txt"><h2>Peça pelo app da Coopex</h2>
-  <p>Estamos construindo nosso aplicativo para você pedir e acompanhar suas entregas pelo celular.</p></div>
+  <p>Já disponível para Android: peça, veja o preço e acompanhe suas entregas pelo celular. Para iPhone, em breve.</p></div>
   <div class="cfa-acoes">
     <button type="button" class="cfa-principal" id="cfa-avisar">Quero ser avisado</button>
-    <button type="button" class="cfa-loja" id="cfa-play">▶ Google Play<small>Em breve</small></button>
+    <button type="button" class="cfa-loja" id="cfa-play">▶ Google Play<small>Baixar agora</small></button>
     <button type="button" class="cfa-loja" id="cfa-apple"> App Store<small>Em breve</small></button>
   </div>
   <div class="cfa-qr"><img src="data:image/png;base64,__QR__" alt="QR code para coopexentregas.com.br/app" width="74" height="74"><div>Aponte a câmera</div></div>
@@ -173,11 +176,11 @@ __FORM_CSS__
   document.getElementById("cfa-aviso-x").onclick=fechar;
   aviso.addEventListener("click",function(ev){if(ev.target===aviso)fechar();});
   document.getElementById("cfa-avisar").onclick=function(){
-    mostrar("Quero ser avisado","Deixe seu nome e e-mail. Avisaremos uma única vez, quando o aplicativo para clientes for lançado.",true);
+    mostrar("Quero ser avisado","O aplicativo já está na Google Play. Para iPhone ainda está em construção: deixe seu nome e e-mail e avisaremos uma única vez, quando estiver na App Store.",true);
   };
   function loja(url,nome){
     if(url){window.open(url,"_blank","noopener");return;}
-    mostrar("Em construção","Nosso aplicativo para clientes ainda está em construção e em breve estará na "+nome+". Fique atento — ou deixe seu e-mail em \\u201cQuero ser avisado\\u201d.",false);
+    mostrar("Em construção","Nosso aplicativo para iPhone ainda está em construção e em breve estará na App Store. Fique atento — ou deixe seu e-mail em \\u201cQuero ser avisado\\u201d.",false);
   }
   document.getElementById("cfa-play").onclick=function(){loja(PLAY,"Google Play");};
   document.getElementById("cfa-apple").onclick=function(){loja(APPLE,"App Store");};
@@ -193,7 +196,7 @@ __FORM_JS__
 def _pagina_app_html():
     return """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Aplicativo COOPEX — em breve</title><link rel="icon" href="/favicon.png">
+<title>Aplicativo COOPEX Clientes</title><link rel="icon" href="/favicon.png">
 <style>
 *{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 body{margin:0;background:linear-gradient(160deg,#06244d,#0b4ea2);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px}
@@ -208,14 +211,15 @@ h1{margin:4px 0 8px;font-size:25px} p{color:#43536b;line-height:1.55;font-size:1
 .voltar{display:inline-block;margin-top:16px;color:#0b4ea2;font-size:14px}
 __FORM_CSS__
 </style></head><body><main class="caixa">
-<img class="logo" src="__LOGO__" alt="COOPEX entregas"><br><span class="selo">EM BREVE</span>
+<img class="logo" src="__LOGO__" alt="COOPEX entregas"><br><span class="selo">NOVO</span>
 <h1>Peça pelo app da Coopex</h1>
-<p>Estamos construindo nosso aplicativo para clientes: pedir e acompanhar
-suas entregas de moto pelo celular. Deixe seu nome e e-mail e avisaremos
-uma única vez, no lançamento.</p>
+<p>Nosso aplicativo para clientes já está na Google Play: pedir, ver o
+preço, pagar e acompanhar suas entregas de moto pelo celular. Para iPhone
+ainda está em construção — deixe seu nome e e-mail e avisaremos uma única
+vez, quando estiver na App Store.</p>
 __FORM__
 <div class="lojas">
-<button type="button" class="loja" onclick="loja('__PLAY__','Google Play')">▶ Google Play<small>Em breve</small></button>
+<button type="button" class="loja" onclick="loja('__PLAY__','Google Play')">▶ Google Play<small>Baixar agora</small></button>
 <button type="button" class="loja" onclick="loja('__APPLE__','App Store')"> App Store<small>Em breve</small></button>
 </div>
 <a class="voltar" href="/">← Voltar ao site</a>
@@ -224,13 +228,13 @@ __FORM__
 (function(){
   var ua=navigator.userAgent||"";
   var PLAY="__PLAY__", APPLE="__APPLE__";
-  // Quando o app do cliente publicar, o mesmo QR passa a levar à loja certa.
+  // QR único: Android vai direto à Play Store; iPhone vê o aviso/formulário.
   if(/Android/i.test(ua) && PLAY) location.replace(PLAY);
   else if(/iPhone|iPad|iPod/i.test(ua) && APPLE) location.replace(APPLE);
 })();
 function loja(url,nome){
   if(url){window.open(url,"_blank","noopener");return;}
-  alert("Nosso aplicativo para clientes ainda está em construção e em breve estará na "+nome+". Fique atento!");
+  alert("Nosso aplicativo para iPhone ainda está em construção e em breve estará na App Store. Fique atento!");
 }
 </script>
 __FORM_JS__
@@ -290,7 +294,7 @@ def instalar_faixa_app(app, db_run, rows, one, send_email, login_required, agora
             existente = one("SELECT id FROM app_interessado WHERE email = ? LIMIT 1", email)
             if existente:
                 return jsonify(ok=True, ja_cadastrado=True,
-                               mensagem="Você já está na lista! Avisaremos no lançamento.")
+                               mensagem="Você já está na lista! Avisaremos quando o app estiver na App Store.")
             db_run("INSERT INTO app_interessado (nome, email, consentimento, origem, criado_em) "
                    "VALUES (?, ?, 1, ?, ?)", nome, email, origem, agora_iso())
         except Exception:
@@ -301,13 +305,13 @@ def instalar_faixa_app(app, db_run, rows, one, send_email, login_required, agora
         try:
             send_email("Interesse no aplicativo COOPEX — " + nome,
                        "Uma pessoa pediu para ser avisada quando o aplicativo "
-                       "para clientes for lançado.\n\n"
+                       "para clientes estiver na App Store (iPhone).\n\n"
                        f"Nome: {nome}\nE-mail: {email}\nOrigem: {origem}\n\n"
                        "Ela já entrou na lista de interessados do painel "
                        "administrativo do site (App — interessados).", email)
         except Exception:
             pass
-        return jsonify(ok=True, mensagem="Pronto! Avisaremos por e-mail no lançamento do aplicativo.")
+        return jsonify(ok=True, mensagem="Pronto! Avisaremos por e-mail quando o aplicativo estiver na App Store.")
 
     def _lista():
         garantir_tabela()
