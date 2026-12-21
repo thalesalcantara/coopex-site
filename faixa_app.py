@@ -1,4 +1,7 @@
-"""Faixa do aplicativo COOPEX Clientes + lista de interessados.
+"""Faixa fixa do aplicativo COOPEX Clientes + lista de interessados.
+
+Faixa fixa no rodapé inferior (sem atraso nem animação de propaganda),
+com espaço reservado no fim da página para não cobrir o rodapé do site.
 
 Módulo isolado: remover a chamada ``instalar_faixa_app`` em app.py desliga
 tudo (faixa, página /app e cadastro) sem tocar no restante do site.
@@ -74,7 +77,7 @@ document.querySelectorAll(".cfa-form").forEach(function(f){
       .then(function(x){
         msg.textContent=x.j.mensagem||"Pronto!";
         if(x.ok){f.querySelectorAll("input").forEach(function(i){i.value="";i.checked=false;});
-          try{localStorage.setItem("coopex-faixa-app-cadastrado","1")}catch(e){}}
+          try{localStorage.setItem("coopex-faixa-app-cadastrado-v2","1")}catch(e){}}
       })
       .catch(function(){msg.textContent="Não foi possível enviar agora. Tente novamente.";})
       .finally(function(){btn.disabled=false;});
@@ -96,8 +99,7 @@ _FORM_CSS = """
 def _faixa_html():
     return """
 <style>
-#coopex-faixa-app{position:fixed;left:0;right:0;bottom:0;z-index:9990;background:linear-gradient(100deg,#06244d,#0b4ea2);color:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 34px rgba(4,26,58,.35);padding:16px 20px calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;transform:translateY(110%);transition:transform .45s ease}
-#coopex-faixa-app.cfa-visivel{transform:none}
+#coopex-faixa-app{position:fixed;left:0;right:0;bottom:0;z-index:9990;background:linear-gradient(100deg,#06244d,#0b4ea2);color:#fff;border-top:1px solid rgba(255,255,255,.18);box-shadow:0 -6px 24px rgba(4,26,58,.28);padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 #coopex-faixa-app *{box-sizing:border-box}
 #coopex-faixa-app .cfa-logo{background:#fff;border-radius:14px;padding:8px 12px;position:relative;flex:none}
 #coopex-faixa-app .cfa-logo img{height:46px;width:auto;display:block}
@@ -122,10 +124,9 @@ def _faixa_html():
 #coopex-faixa-aviso p{color:#43536b;line-height:1.5;font-size:14.5px;margin:0 0 16px}
 #coopex-faixa-aviso .cfa-x{position:absolute;top:10px;right:12px;background:none;border:0;font-size:18px;color:#5a6b82;cursor:pointer;width:40px;height:40px}
 __FORM_CSS__
-@media(max-width:640px){#coopex-faixa-app .cfa-qr{display:none}#coopex-faixa-app .cfa-txt h2{font-size:17px}#coopex-faixa-app .cfa-logo img{height:38px}}
-@media(prefers-reduced-motion:reduce){#coopex-faixa-app{transition:none}}
+@media(max-width:640px){#coopex-faixa-app{padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:10px}#coopex-faixa-app .cfa-qr{display:none}#coopex-faixa-app .cfa-txt{flex:1 1 180px;min-width:160px}#coopex-faixa-app .cfa-txt h2{font-size:16px}#coopex-faixa-app .cfa-txt p{font-size:12.5px}#coopex-faixa-app .cfa-logo{padding:6px 9px}#coopex-faixa-app .cfa-logo img{height:34px}#coopex-faixa-app .cfa-acoes{gap:8px}.cfa-principal{padding:11px 18px;min-height:44px}#coopex-faixa-app .cfa-loja{min-height:44px;padding:7px 13px}}
 </style>
-<div id="coopex-faixa-app" role="region" aria-label="Aplicativo COOPEX Clientes" hidden>
+<div id="coopex-faixa-app" role="region" aria-label="Aplicativo COOPEX Clientes">
   <button type="button" class="cfa-fechar" id="cfa-fechar" aria-label="Fechar aviso do aplicativo">✕</button>
   <div class="cfa-logo"><span class="cfa-selo">NOVO</span><img src="__LOGO__" alt="COOPEX entregas" width="140" height="46"></div>
   <div class="cfa-txt"><h2>Peça pelo app da Coopex</h2>
@@ -152,17 +153,22 @@ __FORM_CSS__
   var faixa=document.getElementById("coopex-faixa-app"), aviso=document.getElementById("coopex-faixa-aviso");
   if(!faixa||!aviso) return;
   var caminho=(location.pathname||"").toLowerCase();
-  if(["pedido","pagamento","checkout","area-do-cliente","admin"].some(function(p){return caminho.indexOf(p)>-1})) return;
+  function esconder(){faixa.hidden=true;document.body.style.paddingBottom="";}
+  if(["pedido","pagamento","checkout","area-do-cliente","admin"].some(function(p){return caminho.indexOf(p)>-1})){esconder();return;}
   try{
-    var fechada=+localStorage.getItem("coopex-faixa-app-fechada");
-    if(fechada && Date.now()-fechada < 30*24*3600*1000) return;
-    if(localStorage.getItem("coopex-faixa-app-cadastrado")) return;
+    var fechada=+localStorage.getItem("coopex-faixa-app-fechada-v2");
+    if(fechada && Date.now()-fechada < 30*24*3600*1000){esconder();return;}
+    if(localStorage.getItem("coopex-faixa-app-cadastrado-v2")){esconder();return;}
   }catch(e){}
-  setTimeout(function(){faixa.hidden=false;requestAnimationFrame(function(){faixa.classList.add("cfa-visivel")});},2500);
+  // Faixa fixa: visível de imediato, reservando espaço no fim da página
+  // para o rodapé do site não ficar escondido atrás dela.
+  function reservar(){if(!faixa.hidden)document.body.style.paddingBottom=faixa.offsetHeight+"px";}
+  reservar();
+  window.addEventListener("resize",reservar);
+  window.addEventListener("load",reservar);
   document.getElementById("cfa-fechar").onclick=function(){
-    faixa.classList.remove("cfa-visivel");
-    setTimeout(function(){faixa.hidden=true},450);
-    try{localStorage.setItem("coopex-faixa-app-fechada",Date.now())}catch(e){}
+    esconder();
+    try{localStorage.setItem("coopex-faixa-app-fechada-v2",Date.now())}catch(e){}
   };
   function mostrar(titulo,texto,comForm){
     document.getElementById("cfa-aviso-titulo").textContent=titulo;
