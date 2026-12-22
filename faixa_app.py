@@ -110,12 +110,12 @@ def _faixa_html():
 .footer-app .fa-txt{flex:1 1 220px;min-width:200px}
 .footer-app .fa-txt strong{display:block;color:#fff;font-size:17px;line-height:1.25}
 .footer-app .fa-txt span{color:rgba(255,255,255,.82);font-size:13px;line-height:1.4}
-.footer-app .fa-acoes{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-/* Selo de loja: preto com texto TODO branco. Cor explícita em cada elemento
-   porque o CSS global do site pinta b/strong de escuro (var(--ink)) e o
-   hover de link de azul — sem isto "Google Play"/"App Store" somem no preto. */
-.site-footer .footer-app .fa-loja{display:inline-flex;align-items:center;gap:11px;background:#000;color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:10px;padding:9px 18px 9px 14px;min-height:58px;min-width:168px;text-decoration:none;cursor:pointer;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:left;line-height:1.2;box-shadow:0 2px 10px rgba(0,0,0,.25)}
-.site-footer .footer-app .fa-loja:hover,.site-footer .footer-app .fa-loja:focus,.site-footer .footer-app .fa-loja:active,.site-footer .footer-app .fa-loja:visited{background:#1a1a1a;color:#fff;text-decoration:none}
+.footer-app .fa-acoes{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+/* Lojas sem moldura: transparente, só ícone + texto branco sobre o azul
+   do rodapé. Cor explícita porque o CSS global pinta b/strong de escuro. */
+.site-footer .footer-app .fa-loja{display:inline-flex;align-items:center;gap:11px;background:transparent;color:#fff;border:0;padding:6px 4px;min-height:52px;text-decoration:none;cursor:pointer;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:left;line-height:1.2}
+.site-footer .footer-app .fa-loja:hover,.site-footer .footer-app .fa-loja:focus,.site-footer .footer-app .fa-loja:active,.site-footer .footer-app .fa-loja:visited{background:transparent;color:#fff;text-decoration:none;opacity:.85}
+.site-footer .footer-app .fa-loja:hover b{color:#fff;text-decoration:underline;text-underline-offset:3px}
 .site-footer .footer-app .fa-loja:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 .site-footer .footer-app .fa-loja svg{width:28px;height:28px;flex:none}
 .site-footer .footer-app .fa-loja span{color:#fff}
