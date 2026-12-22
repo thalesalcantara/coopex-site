@@ -1,10 +1,10 @@
-"""Faixa fixa do aplicativo COOPEX Clientes + lista de interessados.
+"""Botões do aplicativo COOPEX Clientes no rodapé + lista de interessados.
 
-Faixa fixa no rodapé inferior (sem atraso nem animação de propaganda),
-com espaço reservado no fim da página para não cobrir o rodapé do site.
+Bloco permanente no rodapé do site (sem faixa flutuante e sem repetir a
+logo da COOPEX): só Google Play e App Store.
 
 Módulo isolado: remover a chamada ``instalar_faixa_app`` em app.py desliga
-tudo (faixa, página /app e cadastro) sem tocar no restante do site.
+tudo (botões do rodapé, página /app e cadastro) sem tocar no restante do site.
 
 - "Quero ser avisado" pede nome e e-mail com consentimento, envia e-mail
   para a COOPEX pelo mesmo caminho do contato/currículo (Resend) e guarda
@@ -97,48 +97,38 @@ _FORM_CSS = """
 
 
 def _faixa_html():
+    """Botões do app fixos no rodapé do site (sem faixa flutuante).
+
+    O bloco visual vive no rodapé em institucional.py (.footer-app), sem
+    repetir a logo da COOPEX: só Google Play (baixar agora) e App Store
+    (em breve). Aqui vão o CSS do bloco, o diálogo "em construção /
+    Quero ser avisado" e o JS que liga os botões do rodapé.
+    """
     return """
 <style>
-#coopex-faixa-app{position:fixed;left:0;right:0;bottom:0;z-index:9990;background:linear-gradient(100deg,#06244d,#0b4ea2);color:#fff;border-top:1px solid rgba(255,255,255,.18);box-shadow:0 -6px 24px rgba(4,26,58,.28);padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-#coopex-faixa-app[hidden]{display:none!important}
-#coopex-faixa-app *{box-sizing:border-box}
-#coopex-faixa-app .cfa-logo{background:#fff;border-radius:14px;padding:8px 12px;position:relative;flex:none}
-#coopex-faixa-app .cfa-logo img{height:46px;width:auto;display:block}
-#coopex-faixa-app .cfa-selo{position:absolute;top:-11px;right:-9px;background:linear-gradient(180deg,#ffd76a,#e8a91c);color:#4a3200;font-weight:800;font-size:10px;letter-spacing:.06em;padding:4px 9px;border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.25);white-space:nowrap}
-#coopex-faixa-app .cfa-txt{flex:1 1 260px;min-width:220px}
-#coopex-faixa-app .cfa-txt h2{margin:0 0 3px;font-size:20px;line-height:1.2;color:#fff}
-#coopex-faixa-app .cfa-txt p{margin:0;color:#cfe2fb;font-size:13.5px;line-height:1.4}
-#coopex-faixa-app .cfa-acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#coopex-faixa-app button{font:inherit;cursor:pointer}
-#coopex-faixa-app button:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
+.footer-app{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.22);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.footer-app .fa-txt{flex:1 1 220px;min-width:200px}
+.footer-app .fa-txt strong{display:block;color:#fff;font-size:17px;line-height:1.25}
+.footer-app .fa-txt span{color:rgba(255,255,255,.82);font-size:13px;line-height:1.4}
+.footer-app .fa-acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.footer-app .fa-loja{display:inline-flex;align-items:center;gap:10px;background:#0a1526;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:12px;padding:8px 16px 8px 13px;min-height:52px;text-decoration:none;cursor:pointer;font:inherit;text-align:left;line-height:1.15}
+.footer-app .fa-loja:hover{background:#12233d}
+.footer-app .fa-loja:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
+.footer-app .fa-loja svg{width:24px;height:24px;flex:none}
+.footer-app .fa-loja small{display:block;color:rgba(255,255,255,.75);font-size:10.5px;letter-spacing:.02em}
+.footer-app .fa-loja b{font-size:15px;font-weight:700}
+.footer-app .fa-avisar{background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;font-size:13.5px;padding:10px 4px;min-height:44px}
+.footer-app .fa-avisar:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 .cfa-principal{border:0;border-radius:999px;padding:13px 22px;font-weight:700;font-size:14.5px;background:#fff;color:#0b3f83;min-height:48px;cursor:pointer}
-#coopex-faixa-aviso .cfa-principal{background:#0b4ea2;color:#fff;width:100%}
-#coopex-faixa-app .cfa-loja{border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;line-height:1.15;text-align:left;min-height:48px}
-#coopex-faixa-app .cfa-loja small{display:block;color:#bcd6f7;font-size:10.5px}
-#coopex-faixa-app .cfa-qr{text-align:center;flex:none}
-#coopex-faixa-app .cfa-qr img{width:74px;height:74px;background:#fff;border-radius:10px;padding:5px;display:block}
-#coopex-faixa-app .cfa-qr div{font-size:11px;color:#cfe2fb;margin-top:3px}
-#coopex-faixa-app .cfa-fechar{position:absolute;top:8px;right:10px;background:none;border:0;color:#cfe2fb;font-size:18px;cursor:pointer;width:40px;height:40px;border-radius:50%}
 #coopex-faixa-aviso{position:fixed;inset:0;background:rgba(4,20,44,.55);display:none;align-items:center;justify-content:center;z-index:9991;padding:20px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#coopex-faixa-aviso .cfa-principal{background:#0b4ea2;color:#fff;width:100%}
 #coopex-faixa-aviso .cfa-caixa{background:#fff;border-radius:20px;max-width:400px;width:100%;padding:26px;box-shadow:0 18px 50px rgba(0,0,0,.3);color:#10233f;position:relative;max-height:92vh;overflow:auto}
 #coopex-faixa-aviso h3{margin:0 24px 8px 0;font-size:19px}
 #coopex-faixa-aviso p{color:#43536b;line-height:1.5;font-size:14.5px;margin:0 0 16px}
 #coopex-faixa-aviso .cfa-x{position:absolute;top:10px;right:12px;background:none;border:0;font-size:18px;color:#5a6b82;cursor:pointer;width:40px;height:40px}
 __FORM_CSS__
-@media(max-width:640px){#coopex-faixa-app{padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:10px}#coopex-faixa-app .cfa-qr{display:none}#coopex-faixa-app .cfa-txt{flex:1 1 180px;min-width:160px}#coopex-faixa-app .cfa-txt h2{font-size:16px}#coopex-faixa-app .cfa-txt p{font-size:12.5px}#coopex-faixa-app .cfa-logo{padding:6px 9px}#coopex-faixa-app .cfa-logo img{height:34px}#coopex-faixa-app .cfa-acoes{gap:8px}.cfa-principal{padding:11px 18px;min-height:44px}#coopex-faixa-app .cfa-loja{min-height:44px;padding:7px 13px}}
+@media(max-width:640px){.footer-app{gap:10px}.footer-app .fa-acoes{width:100%}.footer-app .fa-loja{flex:1 1 140px;justify-content:center}}
 </style>
-<div id="coopex-faixa-app" role="region" aria-label="Aplicativo COOPEX Clientes">
-  <button type="button" class="cfa-fechar" id="cfa-fechar" aria-label="Fechar aviso do aplicativo">✕</button>
-  <div class="cfa-logo"><span class="cfa-selo">NOVO</span><img src="__LOGO__" alt="COOPEX entregas" width="140" height="46"></div>
-  <div class="cfa-txt"><h2>Peça pelo app da Coopex</h2>
-  <p>Já disponível para Android: peça, veja o preço e acompanhe suas entregas pelo celular. Para iPhone, em breve.</p></div>
-  <div class="cfa-acoes">
-    <button type="button" class="cfa-principal" id="cfa-avisar">Quero ser avisado</button>
-    <button type="button" class="cfa-loja" id="cfa-play">▶ Google Play<small>Baixar agora</small></button>
-    <button type="button" class="cfa-loja" id="cfa-apple"> App Store<small>Em breve</small></button>
-  </div>
-  <div class="cfa-qr"><img src="data:image/png;base64,__QR__" alt="QR code para coopexentregas.com.br/app" width="74" height="74"><div>Aponte a câmera</div></div>
-</div>
 <div id="coopex-faixa-aviso" role="dialog" aria-modal="true" aria-labelledby="cfa-aviso-titulo" hidden>
   <div class="cfa-caixa">
     <button type="button" class="cfa-x" id="cfa-aviso-x" aria-label="Fechar">✕</button>
@@ -150,33 +140,8 @@ __FORM_CSS__
 <script>
 (function(){
   "use strict";
-  var PLAY="__PLAY__", APPLE="__APPLE__";
-  var faixa=document.getElementById("coopex-faixa-app"), aviso=document.getElementById("coopex-faixa-aviso");
-  if(!faixa||!aviso) return;
-  var caminho=(location.pathname||"").toLowerCase();
-  function esconder(){faixa.hidden=true;faixa.style.display="none";document.body.style.paddingBottom="";}
-  if(["pedido","pagamento","checkout","area-do-cliente","admin"].some(function(p){return caminho.indexOf(p)>-1})){esconder();return;}
-  try{
-    // v3: quem fechou/cadastrou nas versões anteriores volta a ver a faixa.
-    localStorage.removeItem("coopex-faixa-app-fechada-v2");
-    localStorage.removeItem("coopex-faixa-app-cadastrado-v2");
-    var fechada=+localStorage.getItem("coopex-faixa-app-fechada-v3");
-    var idade=Date.now()-fechada;
-    if(fechada && idade>=0 && idade < 30*24*3600*1000){esconder();return;}
-    // Cadastro no "Quero ser avisado" NÃO esconde a faixa: o botão da
-    // Google Play continua útil para quem já deixou o e-mail do iPhone.
-  }catch(e){}
-  faixa.hidden=false; faixa.style.display="flex";
-  // Faixa fixa: visível de imediato, reservando espaço no fim da página
-  // para o rodapé do site não ficar escondido atrás dela.
-  function reservar(){if(!faixa.hidden)document.body.style.paddingBottom=faixa.offsetHeight+"px";}
-  reservar();
-  window.addEventListener("resize",reservar);
-  window.addEventListener("load",reservar);
-  document.getElementById("cfa-fechar").onclick=function(){
-    esconder();
-    try{localStorage.setItem("coopex-faixa-app-fechada-v3",Date.now())}catch(e){}
-  };
+  var aviso=document.getElementById("coopex-faixa-aviso");
+  if(!aviso) return;
   function mostrar(titulo,texto,comForm){
     document.getElementById("cfa-aviso-titulo").textContent=titulo;
     document.getElementById("cfa-aviso-texto").textContent=texto;
@@ -188,22 +153,22 @@ __FORM_CSS__
   document.getElementById("cfa-aviso-ok").onclick=fechar;
   document.getElementById("cfa-aviso-x").onclick=fechar;
   aviso.addEventListener("click",function(ev){if(ev.target===aviso)fechar();});
-  document.getElementById("cfa-avisar").onclick=function(){
-    mostrar("Quero ser avisado","O aplicativo já está na Google Play. Para iPhone ainda está em construção: deixe seu nome e e-mail e avisaremos uma única vez, quando estiver na App Store.",true);
-  };
-  function loja(url,nome){
-    if(url){window.open(url,"_blank","noopener");return;}
-    mostrar("Em construção","Nosso aplicativo para iPhone ainda está em construção e em breve estará na App Store. Fique atento — ou deixe seu e-mail em \\u201cQuero ser avisado\\u201d.",false);
-  }
-  document.getElementById("cfa-play").onclick=function(){loja(PLAY,"Google Play");};
-  document.getElementById("cfa-apple").onclick=function(){loja(APPLE,"App Store");};
+  document.addEventListener("keydown",function(ev){if(ev.key==="Escape")fechar();});
+  document.querySelectorAll("[data-cfa-avisar]").forEach(function(b){
+    b.addEventListener("click",function(){
+      mostrar("Quero ser avisado","O aplicativo já está na Google Play. Para iPhone ainda está em construção: deixe seu nome e e-mail e avisaremos uma única vez, quando estiver na App Store.",true);
+    });
+  });
+  document.querySelectorAll("[data-cfa-apple]").forEach(function(b){
+    b.addEventListener("click",function(){
+      mostrar("Em construção","Nosso aplicativo para iPhone ainda está em construção e em breve estará na App Store. Fique atento — ou deixe seu e-mail em \\u201cQuero ser avisado\\u201d.",false);
+    });
+  });
 })();
 </script>
 __FORM_JS__
-""".replace("__FORM_CSS__", _FORM_CSS).replace("__FORM__", _formulario_html("faixa")) \
-   .replace("__FORM_JS__", _FORM_JS).replace("__LOGO__", _LOGO_URL) \
-   .replace("__QR__", _QR_PNG_B64).replace("__PLAY__", PLAY_STORE_URL) \
-   .replace("__APPLE__", APP_STORE_URL)
+""".replace("__FORM_CSS__", _FORM_CSS).replace("__FORM__", _formulario_html("rodape")) \
+   .replace("__FORM_JS__", _FORM_JS)
 
 
 def _pagina_app_html():
@@ -257,7 +222,7 @@ __FORM_JS__
 
 
 def instalar_faixa_app(app, db_run, rows, one, send_email, login_required, agora_iso, env):
-    """Liga faixa, /app, cadastro e lista do admin. Retorna a faixa HTML."""
+    """Liga botões do rodapé, /app, cadastro e lista do admin."""
 
     def garantir_tabela():
         db_run("""CREATE TABLE IF NOT EXISTS app_interessado (
@@ -280,10 +245,10 @@ def instalar_faixa_app(app, db_run, rows, one, send_email, login_required, agora
                     and "text/html" in (resposta.content_type or "")
                     and not resposta.direct_passthrough):
                 corpo = resposta.get_data(as_text=True)
-                if "</body>" in corpo and "coopex-faixa-app" not in corpo:
+                if "</body>" in corpo and "coopex-faixa-aviso" not in corpo:
                     resposta.set_data(corpo.replace("</body>", faixa + "</body>", 1))
         except Exception:
-            pass  # a faixa nunca pode quebrar a página
+            pass  # o bloco do app nunca pode quebrar a página
         return resposta
 
     @app.get("/app")
