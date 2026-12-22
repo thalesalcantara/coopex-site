@@ -110,14 +110,19 @@ def _faixa_html():
 .footer-app .fa-txt{flex:1 1 220px;min-width:200px}
 .footer-app .fa-txt strong{display:block;color:#fff;font-size:17px;line-height:1.25}
 .footer-app .fa-txt span{color:rgba(255,255,255,.82);font-size:13px;line-height:1.4}
-.footer-app .fa-acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.footer-app .fa-loja{display:inline-flex;align-items:center;gap:10px;background:#0a1526;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:12px;padding:8px 16px 8px 13px;min-height:52px;text-decoration:none;cursor:pointer;font:inherit;text-align:left;line-height:1.15}
-.footer-app .fa-loja:hover{background:#12233d}
-.footer-app .fa-loja:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
-.footer-app .fa-loja svg{width:24px;height:24px;flex:none}
-.footer-app .fa-loja small{display:block;color:rgba(255,255,255,.75);font-size:10.5px;letter-spacing:.02em}
-.footer-app .fa-loja b{font-size:15px;font-weight:700}
-.footer-app .fa-avisar{background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;font-size:13.5px;padding:10px 4px;min-height:44px}
+.footer-app .fa-acoes{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+/* Selo de loja: preto com texto TODO branco. Cor explícita em cada elemento
+   porque o CSS global do site pinta b/strong de escuro (var(--ink)) e o
+   hover de link de azul — sem isto "Google Play"/"App Store" somem no preto. */
+.site-footer .footer-app .fa-loja{display:inline-flex;align-items:center;gap:11px;background:#000;color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:10px;padding:9px 18px 9px 14px;min-height:58px;min-width:168px;text-decoration:none;cursor:pointer;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:left;line-height:1.2;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.site-footer .footer-app .fa-loja:hover,.site-footer .footer-app .fa-loja:focus,.site-footer .footer-app .fa-loja:active,.site-footer .footer-app .fa-loja:visited{background:#1a1a1a;color:#fff;text-decoration:none}
+.site-footer .footer-app .fa-loja:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
+.site-footer .footer-app .fa-loja svg{width:28px;height:28px;flex:none}
+.site-footer .footer-app .fa-loja span{color:#fff}
+.site-footer .footer-app .fa-loja small{display:block;color:rgba(255,255,255,.88);font-size:11.5px;letter-spacing:.02em;font-weight:500}
+.site-footer .footer-app .fa-loja b{display:block;color:#fff;font-size:17px;font-weight:700;letter-spacing:.01em}
+.site-footer .footer-app .fa-avisar{background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;font-size:13.5px;padding:10px 4px;min-height:44px}
+.site-footer .footer-app .fa-avisar:hover{color:#fff}
 .footer-app .fa-avisar:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 .cfa-principal{border:0;border-radius:999px;padding:13px 22px;font-weight:700;font-size:14.5px;background:#fff;color:#0b3f83;min-height:48px;cursor:pointer}
 #coopex-faixa-aviso{position:fixed;inset:0;background:rgba(4,20,44,.55);display:none;align-items:center;justify-content:center;z-index:9991;padding:20px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
@@ -127,7 +132,7 @@ def _faixa_html():
 #coopex-faixa-aviso p{color:#43536b;line-height:1.5;font-size:14.5px;margin:0 0 16px}
 #coopex-faixa-aviso .cfa-x{position:absolute;top:10px;right:12px;background:none;border:0;font-size:18px;color:#5a6b82;cursor:pointer;width:40px;height:40px}
 __FORM_CSS__
-@media(max-width:640px){.footer-app{gap:10px}.footer-app .fa-acoes{width:100%}.footer-app .fa-loja{flex:1 1 140px;justify-content:center}}
+@media(max-width:640px){.footer-app{gap:10px}.footer-app .fa-acoes{width:100%}.site-footer .footer-app .fa-loja{flex:1 1 150px;justify-content:center;min-width:0}}
 </style>
 <div id="coopex-faixa-aviso" role="dialog" aria-modal="true" aria-labelledby="cfa-aviso-titulo" hidden>
   <div class="cfa-caixa">
