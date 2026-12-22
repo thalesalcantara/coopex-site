@@ -1029,9 +1029,9 @@ tree+gift(8,77,'#286ec7')+gift(67,77,'#d72c38')
 // season-realistic-v2: shaded materials and light, original mascot untouched
 const palette={ '#8a48bb':['#edc9ff','#9d53c1','#4b246d'], '#b6d8f5':['#f5fcff','#91c7ee','#4977a5'], '#f2b7d0':['#fff3f7','#e89abb','#a74977'], '#ef6c91':['#ffe4eb','#ed7197','#a82f5c'], '#51a9dc':['#e7faff','#55a9df','#1b568f'], '#f2c347':['#fff7bd','#f4c64f','#a66d13'], '#2983d0':['#c6e8ff','#3185ce','#174c8a'], '#d94a73':['#ffd2e1','#df507b','#8c2549'], '#e78db0':['#ffe5ef','#e78db0','#a84a75'], '#ad77d1':['#f0d9ff','#ad77d1','#67368d'], '#f0b1bc':['#fff0f2','#f0b1bc','#b75d70'], '#f3a4bc':['#ffeaf2','#f3a4bc','#b35b7b'], '#3975b5':['#c4e3ff','#3975b5','#173d72'], '#286ec7':['#b6d9ff','#286ec7','#133b7d'], '#d72c38':['#ffb1a0','#d72c38','#7c1024'], '#168b4c':['#79c77b','#168b4c','#07502d'], '#168c78':['#9be6d0','#168c78','#07554b'], '#357dd0':['#b0dcff','#357dd0','#164780']};
 const shaded=(body)=>{let d='';for(const [c,p] of Object.entries(palette)){const id='mat'+c.slice(1);d+='<radialGradient id="'+id+'" cx="26%" cy="18%" r="90%"><stop stop-color="'+p[0]+'"/><stop offset=".42" stop-color="'+p[1]+'"/><stop offset="1" stop-color="'+p[2]+'"/></radialGradient>';body=body.split('fill="'+c+'"').join('fill="url(#'+id+')"').split('stroke="'+c+'"').join('stroke="url(#'+id+')"')}return '<defs>'+d+'</defs><g filter="url(#soft)">'+body+'</g>'};
-const prop=document.createElement('span');prop.className='season-prop';prop.innerHTML=svg(shaded(scenes[month-1]));wrap.append(prop);
+if(month!==12){const prop=document.createElement('span');prop.className='season-prop';prop.innerHTML=svg(shaded(scenes[month-1]));wrap.append(prop);}
 let corners='';
-if(month===12){corners=Array.from({length:10},(_,i)=>{const x=i*10;return '<path d="M'+x+' -2Q'+(x-3)+' 8 '+(x-12)+' '+(25-i*1.8)+'" stroke="#35512b" stroke-width="1.8" fill="none"/>'+needles(x,-2,-12,25-i*1.8,12)+needles(x,-2,10,13-i*.6,9)}).join('')+'<path d="M0 6Q45 22 98 1" stroke="#b99143" fill="none" stroke-width="1"/>'+Array.from({length:7},(_,i)=>{const x=5+i*15,y=7+Math.sin(i/6*Math.PI)*9;return '<circle cx="'+x+'" cy="'+y+'" r="4" fill="#ffd56a" opacity=".7" filter="url(#glow)"/><circle cx="'+x+'" cy="'+y+'" r="1.7" fill="#fff8d3"/>'}).join('')+'<path d="M16 10C-2 -2 -1 21 16 14C34 -2 35 21 16 14L10 31 16 25 23 31Z" fill="url(#orn)" stroke="#9b1829" stroke-width=".4"/><circle cx="16" cy="13" r="3" fill="url(#gold)"/><path d="M38 12v7" stroke="#b78d42"/><circle cx="38" cy="24" r="5" fill="url(#orn)"/><path d="M61 7v5" stroke="#b78d42"/><circle cx="61" cy="16" r="4" fill="url(#gold)"/>'}
+if(month===12){corners='' }
 else if(month===6)corners=flags;
 else if(month===1)corners=star(15,12,9)+star(43,8,6)+star(70,4,4);
 else if(month===2)corners=star(12,12,6)+star(46,7,5)+'<path d="M3 1Q35 25 62 3" stroke="#9951ba" stroke-width="3" fill="none"/>';
@@ -2072,7 +2072,7 @@ function photoAnimation() {
     c.clearRect(0,0,canvas.width,canvas.height);
     c.setTransform(ratio*zoom,0,0,ratio*zoom,ratio*dx,ratio*dy);
     c.lineCap=c.lineJoin='round';
-    if(month===12)winter(time);
+    if(month===12){/* So a neve: camada da foto com neve no chao, sem bonequinho. */}
     else if(month===1)newYear(time);
     else if(month===6)festaJunina(time);
     else festival(time);
@@ -2115,33 +2115,7 @@ function photoAnimation() {
   prepare();
   return {play};
 }
-const seasonAnimation=null; // Sem bonequinho: animacao sobre a foto desligada a pedido do dono. So a neve.
-if (scene && month!==12 && seasonAnimation) {
-  const control=document.createElement('button');
-  control.type='button';
-  control.className='snow-toggle '+(month===1?'new-year':'season-toggle');
-  const setting=month===1?'coopex:fireworks':'coopex:season';
-  hero.append(control);
-  let enabled=!motion.matches, seen=false;
-  try{enabled=enabled && localStorage.getItem(setting)!=='off';}catch{}
-  function refresh(){
-    const label=(enabled?'Pausar ':'Ativar ')+(month===1?'fogos':'efeitos');
-    control.title=label;control.setAttribute('aria-label',label);
-    control.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v5m0 10v5M2 12h5m10 0h5M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></svg><span>'+label+'</span>';
-    seasonAnimation.play(seen&&enabled&&!document.hidden&&!document.querySelector('dialog[open]'),!enabled);
-  }
-  control.addEventListener('click',()=>{
-    enabled=!enabled;
-    try{localStorage.setItem(setting,enabled?'on':'off');}catch{}
-    refresh();
-  });
-  motion.addEventListener('change',e=>{if(e.matches)enabled=false;refresh();});
-  document.addEventListener('visibilitychange',refresh);
-  document.querySelectorAll('dialog').forEach(d=>new MutationObserver(refresh).observe(d,{attributes:true,attributeFilter:['open']}));
-  new IntersectionObserver(rows=>{seen=rows[0].isIntersecting;refresh();}).observe(scene);
-  refresh();
-}
-
+const seasonAnimation=(scene&&month===12)?photoAnimation():null; // Dezembro: so a camada da foto com neve no chao; bonequinho nao e desenhado.
 if (month !== 12 || !scene) return;
 
 // Adornos vetoriais discretos. Não interceptam toques nem modificam a fotografia.
@@ -2151,26 +2125,13 @@ holiday.setAttribute('aria-hidden','true');
 holiday.innerHTML = '';
 scene.append(holiday);
 if (!Element.prototype.animate) return;
-const toggle = document.createElement('button');
-toggle.type = 'button';
-toggle.className = 'snow-toggle';
-toggle.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-  <path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M4 11l4-1-1-4M17 18l-1-4 4-1M3 17L21 7M7 18l1-4-4-1M20 11l-4-1 1-4"/>
-</svg><span></span>`;
-hero.append(toggle);
-let paused = motion.matches;
-try { paused = paused || localStorage.getItem('coopex:snow-v2') === 'off'; } catch {}
 let inView = false;
 let flakes = [];
 function syncSnow() {
-  const active = !paused && inView && !document.hidden && !document.querySelector('dialog[open]');
+  // Neve sempre visivel em dezembro: sem botao e sem estado gravado.
+  const active = inView && !document.hidden && !document.querySelector('dialog[open]');
   for (const item of flakes) active ? item.play() : item.pause();
-  holiday.classList.toggle('still', paused);
-  seasonAnimation?.play(active,paused);
-  const label = paused ? 'Ativar neve' : 'Pausar neve';
-  toggle.title = label;
-  toggle.setAttribute('aria-label', label);
-  toggle.querySelector('span').textContent = label;
+  seasonAnimation?.play(active,false);
 }
 function placeSnow() {
   const w = scene.clientWidth, h = scene.clientHeight;
@@ -2199,12 +2160,6 @@ function placeSnow() {
   }
   syncSnow();
 }
-toggle.addEventListener('click', () => {
-  paused = !paused;
-  try {localStorage.setItem('coopex:snow-v2', paused ? 'off' : 'on');} catch {}
-  syncSnow();
-});
-motion.addEventListener('change', e => {if(e.matches){paused=true;syncSnow();}});
 document.addEventListener('visibilitychange', syncSnow);
 document.querySelectorAll('dialog').forEach(d => new MutationObserver(syncSnow).observe(d, {attributes:true,attributeFilter:['open']}));
 new IntersectionObserver(entries => {inView = entries[0].isIntersecting;syncSnow();}).observe(scene);
