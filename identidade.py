@@ -664,16 +664,16 @@ dialog[open] details[open] summary:after{content:"−"}
 .flake{position:absolute;top:0;border-radius:50%;background:white;box-shadow:0 0 5px #fff9}
 .flake:nth-child(4n){filter:blur(1.1px)}
 .still .flake{visibility:hidden}
-.snow-toggle{position:absolute;right:21px;bottom:18px;padding:8px 13px;min-height:37px;display:flex;align-items:center;gap:7px;font-size:12px;border-radius:99px;color:white;background:#0b2346ad;border:1px solid #ffffff59;backdrop-filter:blur(6px);font-weight:630}
+.snow-toggle{position:absolute;right:21px;bottom:118px;z-index:2;padding:8px 13px;min-height:37px;display:flex;align-items:center;gap:7px;font-size:12px;border-radius:99px;color:white;background:#0b2346ad;border:1px solid #ffffff59;backdrop-filter:blur(6px);font-weight:630}
 .snow-toggle .icon{width:17px;height:17px}
 .snow-toggle:hover{background:var(--ink)}
 @media(max-width:1150px){
- .snow-toggle{padding:10px;right:12px;bottom:12px}
+ .snow-toggle{padding:10px;right:12px;bottom:112px}
  .snow-toggle span{display:none}
 }
 @media(max-width:740px){
  .ornaments{top:0;right:2%;width:55px}
- .snow-toggle{right:10px;bottom:10px}
+ .snow-toggle{right:10px;bottom:158px}
 }
 
 '''
@@ -1170,7 +1170,7 @@ function setupMusic() {
   window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;sync();}});
   sync();
 }
-setupMusic();
+// Sem musica: trilha mensal desligada a pedido do dono (22/12/2026). So a neve.
 
 header.style.setProperty('--season', accent);
 const greeting = document.createElement('span');
@@ -2115,7 +2115,7 @@ function photoAnimation() {
   prepare();
   return {play};
 }
-const seasonAnimation=scene?photoAnimation():null;
+const seasonAnimation=null; // Sem bonequinho: animacao sobre a foto desligada a pedido do dono. So a neve.
 if (scene && month!==12 && seasonAnimation) {
   const control=document.createElement('button');
   control.type='button';
@@ -2148,21 +2148,7 @@ if (month !== 12 || !scene) return;
 const holiday = document.createElement('div');
 holiday.className = 'holiday';
 holiday.setAttribute('aria-hidden','true');
-holiday.innerHTML = `<svg viewBox="0 0 124 146" class="ornaments">
-  <defs>
-    <radialGradient id="bauble" cx=".29" cy=".25" r=".81">
-      <stop stop-color="#fffde8"/><stop offset=".26" stop-color="#edcf88"/><stop offset=".63" stop-color="#c18831"/><stop offset=".88" stop-color="#926125"/><stop offset="1" stop-color="#efc975"/>
-    </radialGradient>
-    <path id="glint" d="M0 -10 Q1 -1 7 0 Q1 1 0 10 Q-1 1 -7 0 Q-1 -1 0 -10Z" fill="#fff9e7"/>
-  </defs>
-  <path d="M14 0v26M53 0v59M94 0v90" stroke="#fff5d5" stroke-width="1.2"/>
-  <use href="#glint" x="14" y="31"/>
-  <path d="M53 53l5 11 13 2-9 9 2 13-11-6-12 6 3-13-10-9 13-2Z" fill="url(#bauble)" stroke="#ffebae"/>
-  <path d="M90 87h8v8h-8z" fill="url(#bauble)"/>
-  <circle cx="94" cy="111" r="19" fill="url(#bauble)" stroke="#ffeabe"/>
-  <path d="M76 108q17 13 36 0M76 113q17 13 36 0" fill="none" stroke="#fff6d4" stroke-width="1.3"/>
-  <use href="#glint" x="85" y="101"/>
-</svg>`;
+holiday.innerHTML = '';
 scene.append(holiday);
 if (!Element.prototype.animate) return;
 const toggle = document.createElement('button');
@@ -2173,7 +2159,7 @@ toggle.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
 </svg><span></span>`;
 hero.append(toggle);
 let paused = motion.matches;
-try { paused = paused || localStorage.getItem('coopex:snow') === 'off'; } catch {}
+try { paused = paused || localStorage.getItem('coopex:snow-v2') === 'off'; } catch {}
 let inView = false;
 let flakes = [];
 function syncSnow() {
@@ -2215,7 +2201,7 @@ function placeSnow() {
 }
 toggle.addEventListener('click', () => {
   paused = !paused;
-  try {localStorage.setItem('coopex:snow', paused ? 'off' : 'on');} catch {}
+  try {localStorage.setItem('coopex:snow-v2', paused ? 'off' : 'on');} catch {}
   syncSnow();
 });
 motion.addEventListener('change', e => {if(e.matches){paused=true;syncSnow();}});
