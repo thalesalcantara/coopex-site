@@ -459,6 +459,19 @@ INDEX = r'''<!doctype html>
           <img class="seasonal-mascot" src="/static/img/somos-coop-3d.png" alt="" decoding="async" loading="lazy">
         </a>
       </div>
+      <div class="footer-app" aria-label="Aplicativo COOPEX Clientes">
+        <div class="fa-txt"><strong>Peça pelo app</strong>
+        <span>Já disponível para Android. Para iPhone, em breve.</span></div>
+        <div class="fa-acoes">
+          <a class="fa-loja" href="https://play.google.com/store/apps/details?id=com.coopex.cliente" target="_blank" rel="noopener" aria-label="Baixar o aplicativo COOPEX Clientes na Google Play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00d2ff" d="M3.6 2.3 13.7 12 3.6 21.7c-.4-.3-.6-.9-.6-1.7V4c0-.8.2-1.4.6-1.7z"/><path fill="#ffe900" d="m17.4 8.3-3.7 3.7L3.6 2.3c.3-.3.9-.3 1.6.1l12.2 5.9z"/><path fill="#ff3a44" d="M17.4 15.7 5.2 21.6c-.7.4-1.3.4-1.6.1l10.1-9.7 3.7 3.7z"/><path fill="#00f076" d="m21.2 10.6-3.8-2.3-3.7 3.7 3.7 3.7 3.8-2.3c1.1-.7 1.1-2.1 0-2.8z"/></svg>
+            <span><small>Baixar agora na</small><b>Google Play</b></span></a>
+          <button type="button" class="fa-loja" data-cfa-apple aria-label="Aplicativo para iPhone em breve na App Store">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M17.05 12.54c0-2.4 1.96-3.55 2.05-3.6-1.12-1.64-2.86-1.86-3.48-1.89-1.48-.15-2.89.87-3.64.87-.75 0-1.9-.85-3.13-.83-1.61.02-3.1.94-3.93 2.38-1.68 2.9-.43 7.2 1.2 9.57.8 1.15 1.75 2.45 3 2.4 1.2-.05 1.66-.78 3.12-.78s1.87.78 3.14.76c1.3-.02 2.12-1.18 2.91-2.35.92-1.34 1.3-2.64 1.32-2.7-.03-.02-2.53-.98-2.56-3.83zM14.65 5.4c.66-.8 1.1-1.91.98-3.02-.95.04-2.1.63-2.78 1.43-.61.7-1.14 1.83-1-2.91 1.06.08 2.14-.68 2.8-1.5z"/></svg>
+            <span><small>Em breve na</small><b>App Store</b></span></button>
+          <button type="button" class="fa-avisar" data-cfa-avisar>Quero ser avisado</button>
+        </div>
+      </div>
       <div class="footer-legal">
         <span>© {{ ano }} COOPEX Entregas · Todos os direitos reservados</span>
         <a href="{{ url_for('politica_privacidade') }}">{{ icon('ShieldCheck') }}Política de Privacidade e Segurança</a>
