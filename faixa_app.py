@@ -77,7 +77,7 @@ document.querySelectorAll(".cfa-form").forEach(function(f){
       .then(function(x){
         msg.textContent=x.j.mensagem||"Pronto!";
         if(x.ok){f.querySelectorAll("input").forEach(function(i){i.value="";i.checked=false;});
-          try{localStorage.setItem("coopex-faixa-app-cadastrado-v2","1")}catch(e){}}
+          try{localStorage.setItem("coopex-faixa-app-cadastrado-v3","1")}catch(e){}}
       })
       .catch(function(){msg.textContent="Não foi possível enviar agora. Tente novamente.";})
       .finally(function(){btn.disabled=false;});
@@ -100,6 +100,7 @@ def _faixa_html():
     return """
 <style>
 #coopex-faixa-app{position:fixed;left:0;right:0;bottom:0;z-index:9990;background:linear-gradient(100deg,#06244d,#0b4ea2);color:#fff;border-top:1px solid rgba(255,255,255,.18);box-shadow:0 -6px 24px rgba(4,26,58,.28);padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#coopex-faixa-app[hidden]{display:none!important}
 #coopex-faixa-app *{box-sizing:border-box}
 #coopex-faixa-app .cfa-logo{background:#fff;border-radius:14px;padding:8px 12px;position:relative;flex:none}
 #coopex-faixa-app .cfa-logo img{height:46px;width:auto;display:block}
@@ -153,13 +154,19 @@ __FORM_CSS__
   var faixa=document.getElementById("coopex-faixa-app"), aviso=document.getElementById("coopex-faixa-aviso");
   if(!faixa||!aviso) return;
   var caminho=(location.pathname||"").toLowerCase();
-  function esconder(){faixa.hidden=true;document.body.style.paddingBottom="";}
+  function esconder(){faixa.hidden=true;faixa.style.display="none";document.body.style.paddingBottom="";}
   if(["pedido","pagamento","checkout","area-do-cliente","admin"].some(function(p){return caminho.indexOf(p)>-1})){esconder();return;}
   try{
-    var fechada=+localStorage.getItem("coopex-faixa-app-fechada-v2");
-    if(fechada && Date.now()-fechada < 30*24*3600*1000){esconder();return;}
-    if(localStorage.getItem("coopex-faixa-app-cadastrado-v2")){esconder();return;}
+    // v3: quem fechou/cadastrou nas versões anteriores volta a ver a faixa.
+    localStorage.removeItem("coopex-faixa-app-fechada-v2");
+    localStorage.removeItem("coopex-faixa-app-cadastrado-v2");
+    var fechada=+localStorage.getItem("coopex-faixa-app-fechada-v3");
+    var idade=Date.now()-fechada;
+    if(fechada && idade>=0 && idade < 30*24*3600*1000){esconder();return;}
+    // Cadastro no "Quero ser avisado" NÃO esconde a faixa: o botão da
+    // Google Play continua útil para quem já deixou o e-mail do iPhone.
   }catch(e){}
+  faixa.hidden=false; faixa.style.display="flex";
   // Faixa fixa: visível de imediato, reservando espaço no fim da página
   // para o rodapé do site não ficar escondido atrás dela.
   function reservar(){if(!faixa.hidden)document.body.style.paddingBottom=faixa.offsetHeight+"px";}
@@ -168,7 +175,7 @@ __FORM_CSS__
   window.addEventListener("load",reservar);
   document.getElementById("cfa-fechar").onclick=function(){
     esconder();
-    try{localStorage.setItem("coopex-faixa-app-fechada-v2",Date.now())}catch(e){}
+    try{localStorage.setItem("coopex-faixa-app-fechada-v3",Date.now())}catch(e){}
   };
   function mostrar(titulo,texto,comForm){
     document.getElementById("cfa-aviso-titulo").textContent=titulo;
