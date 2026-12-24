@@ -2483,6 +2483,9 @@ def area_cliente_publica():
 from faixa_app import instalar_faixa_app
 instalar_faixa_app(app, _db_run, _rows, _one, _site_send_email, login_required, agora_utc_iso, _env)
 
+from logo_publica import instalar_logo_publica
+instalar_logo_publica(app)
+
 from card_premium import instalar as instalar_card_premium
 def _card_premium_upload(arq, tipo):
     # Restrict formats and reuse verified R2 storage; no new finance dependency.
