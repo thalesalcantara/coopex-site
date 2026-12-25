@@ -56,6 +56,7 @@ def _formulario_html(origem):
   <label>Seu nome <input name="nome" autocomplete="name" maxlength="120" required></label>
   <label>Seu e-mail <input name="email" type="email" autocomplete="email" maxlength="240" required></label>
   <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0">
+  <input name="cx_inicio" type="hidden" value="">
   <label class="cfa-consent"><input type="checkbox" name="consentimento" value="1" required>
     Autorizo a COOPEX a guardar meu nome e e-mail e me avisar uma única vez
     quando o aplicativo para clientes estiver disponível para o meu aparelho.</label>
@@ -67,6 +68,7 @@ def _formulario_html(origem):
 _FORM_JS = """
 <script>
 document.querySelectorAll(".cfa-form").forEach(function(f){
+  var inicio=f.querySelector("[name=cx_inicio]"); if(inicio) inicio.value=Date.now();
   f.addEventListener("submit",function(ev){
     ev.preventDefault();
     var msg=f.querySelector(".cfa-msg"), btn=f.querySelector("button[type=submit]");
@@ -264,10 +266,16 @@ def instalar_faixa_app(app, db_run, rows, one, send_email, login_required, agora
 
     @app.post("/app/interesse")
     def registrar_interesse_app():
-        if request.form.get("website"):  # honeypot, igual ao contato
-            return jsonify(ok=False, mensagem="Não foi possível enviar."), 400
         nome = request.form.get("nome", "").strip()
         email = request.form.get("email", "").strip().lower()
+        # Anti-spam invisível igual ao contato: descarte silencioso.
+        from antispam import interesse_spam
+        import time as _time
+        if interesse_spam(nome, email, request.form.get("website"),
+                          request.form.get("cx_inicio"),
+                          int(_time.time() * 1000)):
+            return jsonify(ok=True,
+                           mensagem="Pronto! Avisaremos por e-mail quando o aplicativo estiver na App Store.")
         erro = validar_interesse(nome, email, request.form.get("consentimento"))
         if erro:
             return jsonify(ok=False, mensagem=erro), 400
