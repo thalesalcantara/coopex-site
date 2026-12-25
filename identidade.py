@@ -939,6 +939,7 @@ document.querySelector('.work-form [name=cpf]').addEventListener('input', e => {
   const digits = e.target.value.replace(/\D/g,'').slice(0,11);
   e.target.value = digits.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1-$2');
 });
+document.querySelector('#site-contact-form [name=cx_inicio]').value = Date.now();
 document.getElementById('site-contact-form').addEventListener('submit', async function(e) {
   e.preventDefault();
   const btn = this.querySelector('[type=submit]'), out = document.getElementById('site-contact-feedback');

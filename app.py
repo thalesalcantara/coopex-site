@@ -2444,19 +2444,55 @@ def _site_send_email(subject, body, reply_to, attachment=None):
 def _site_valid_email(value):
     return bool(_seo_re.fullmatch(r'[^@\s]{1,100}@[^@\s]{1,140}\.[^@\s]{2,30}', value))
 
+def _contato_limite_excedido(email):
+    """Limite invisível: máx. 5 envios/hora por IP e 3/hora por e-mail.
+    Guarda só hash, apaga o que passou de 1 hora. Falha de DB não
+    bloqueia cliente real (retorna False)."""
+    try:
+        ip = (request.headers.get('CF-Connecting-IP')
+              or request.headers.get('X-Forwarded-For','').split(',')[0].strip()
+              or request.remote_addr or '')
+        agora = datetime.now(timezone.utc)
+        corte = (agora - timedelta(hours=1)).isoformat()
+        _db_run('''CREATE TABLE IF NOT EXISTS contato_tentativa (
+            chave TEXT NOT NULL, criado_em TEXT NOT NULL)''')
+        _db_run('DELETE FROM contato_tentativa WHERE criado_em < ?', corte)
+        chaves = [('ip:' + hashlib.sha256(ip.encode()).hexdigest(), 5),
+                  ('em:' + hashlib.sha256(email.lower().encode()).hexdigest(), 3)]
+        for chave, limite in chaves:
+            row = _one('SELECT COUNT(*) AS total FROM contato_tentativa WHERE chave = ?', chave)
+            if row and int(row['total']) >= limite:
+                return True
+        for chave, _limite in chaves:
+            _db_run('INSERT INTO contato_tentativa (chave, criado_em) VALUES (?, ?)',
+                    chave, agora.isoformat())
+    except Exception:
+        return False
+    return False
+
+
 @app.route('/contato/enviar', methods=['POST'])
 def enviar_mensagem_contato():
-    if request.form.get('website'):
-        return jsonify(ok=False, mensagem='Não foi possível enviar.'), 400
+    from antispam import contato_spam, telefone_br_valido
     nome = request.form.get('nome','').strip()
     email = request.form.get('email','').strip()
     telefone = request.form.get('telefone','').strip()
     assunto = request.form.get('assunto','').strip()
     mensagem = request.form.get('mensagem','').strip()
+    # Spam é descartado em silêncio com resposta de sucesso, para o robô
+    # não aprender o que foi bloqueado. Sem captcha para cliente real.
+    agora_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    if contato_spam(nome, email, telefone, mensagem,
+                    request.form.get('website'),
+                    request.form.get('cx_inicio'), agora_ms):
+        return jsonify(ok=True, mensagem='Mensagem enviada com sucesso! Agradecemos seu contato.')
     if not (2 <= len(nome) <= 120 and _site_valid_email(email) and len(telefone) <= 30
+            and telefone_br_valido(telefone)
             and assunto in ('Elogio','Reclamação','Sugestão','Dúvida','Outros assuntos')
             and 5 <= len(mensagem) <= 4000):
         return jsonify(ok=False, mensagem='Confira os campos obrigatórios.'), 400
+    if _contato_limite_excedido(email):
+        return jsonify(ok=False, mensagem='Muitas mensagens em pouco tempo. Aguarde um pouco ou fale pelo WhatsApp.'), 429
     try:
         _site_send_email('Contato pelo site COOPEX — '+assunto,
             f'Nome: {nome}\nE-mail: {email}\nTelefone: {telefone}\nAssunto: {assunto}\n\n{mensagem}', email)

@@ -414,7 +414,7 @@ INDEX = r'''<!doctype html>
         <label>Telefone / WhatsApp<input name="telefone" type="tel" maxlength="30" placeholder="Opcional" autocomplete="tel"></label>
         <fieldset class="contact-topics contact-full"><legend>Qual o motivo do contato?</legend><div class="topic-options"><label><input type="radio" name="assunto" value="Elogio" required><span>Elogio</span></label><label><input type="radio" name="assunto" value="Reclamação"><span>Reclamação</span></label><label><input type="radio" name="assunto" value="Sugestão"><span>Sugestão</span></label><label><input type="radio" name="assunto" value="Dúvida"><span>Dúvida</span></label><label><input type="radio" name="assunto" value="Outros assuntos"><span>Outros assuntos</span></label></div></fieldset>
         <label class="contact-full">Mensagem<textarea name="mensagem" required minlength="5" maxlength="4000" rows="3"></textarea></label>
-        </div><div hidden aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+        </div><div hidden aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"><input name="cx_inicio" type="hidden" value=""></div>
         <button class="btn primary full" type="submit">Enviar mensagem {{ icon('Send') }}</button>
         <p id="site-contact-feedback" role="status" aria-live="polite"></p>
         </form>
